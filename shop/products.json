@@ -1,0 +1,104 @@
+{
+  "settings": {
+    "paypalClientId": "",
+    "currency": "USD",
+    "shipping": 8,
+    "freeShippingFrom": 150,
+    "shipsTo": "United States only"
+  },
+  "products": [
+    {
+      "code": "TS-01",
+      "name": "T-SHIRT",
+      "price": 35,
+      "images": [
+        "../assets/images/merch/camisa.png"
+      ],
+      "sizes": {
+        "S": 5,
+        "M": 8,
+        "L": 8,
+        "XL": 4
+      },
+      "info": [
+        "HEAVYWEIGHT T-SHIRT",
+        "BOXY FIT",
+        "100% COTTON",
+        "HECHO PARA LOS BADDIEZ"
+      ]
+    },
+    {
+      "code": "HD-01",
+      "name": "HOODIE",
+      "price": 75,
+      "images": [
+        "../assets/images/merch/camisa.png"
+      ],
+      "sizes": {
+        "S": 3,
+        "M": 5,
+        "L": 5,
+        "XL": 0
+      },
+      "info": [
+        "HEAVYWEIGHT HOODIE",
+        "DOUBLE LAYER HOOD",
+        "80% COTTON 20% POLYESTER"
+      ]
+    },
+    {
+      "code": "JK-01",
+      "name": "JACKET",
+      "price": 85,
+      "images": [
+        "../assets/images/merch/camisa.png"
+      ],
+      "sizes": {
+        "S": 2,
+        "M": 3,
+        "L": 3,
+        "XL": 2
+      },
+      "info": [
+        "WORK JACKET",
+        "CANVAS",
+        "100% COTTON"
+      ]
+    },
+    {
+      "code": "SH-01",
+      "name": "SHORTS",
+      "price": 32,
+      "images": [
+        "../assets/images/merch/camisa.png"
+      ],
+      "sizes": {
+        "S": 4,
+        "M": 6,
+        "L": 6,
+        "XL": 3
+      },
+      "info": [
+        "SWEAT SHORTS",
+        "ELASTIC WAIST",
+        "100% COTTON"
+      ]
+    },
+    {
+      "code": "CP-01",
+      "name": "CAP",
+      "price": 28,
+      "images": [
+        "../assets/images/merch/camisa.png"
+      ],
+      "sizes": {
+        "ONE SIZE": 0
+      },
+      "info": [
+        "SIX PANEL CAP",
+        "ADJUSTABLE STRAP",
+        "100% COTTON"
+      ]
+    }
+  ]
+}

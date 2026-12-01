@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f3f3">
+  <title>BEN CARRILLO MERCH</title>
+  <meta name="description" content="BEN CARRILLO merch. Limited.">
+  <link rel="icon" href="../assets/images/marca/icono-64.png" type="image/png">
+  <link rel="stylesheet" href="shop.css?v=13">
+  <script src="shop.js?v=13" defer></script>
+</head>
+<body>
+  <div class="app" id="app" data-view="normal">
+    <!-- arriba: BAG (pegado 7 veces, como PowerPoint mal hecho; todos funcionan) y la X que regresa a bencarrillo.com -->
+    <header class="topbar">
+      <span class="topbar__title">BEN CARRILLO MERCH</span>
+      <span class="topbar__right">
+        <button type="button" class="bagx" data-action="bag" style="--i:0">BAG (<span class="bag-count">0</span>)</button>
+        <button type="button" class="bagx" data-action="bag" style="--i:1">BAG (<span class="bag-count">0</span>)</button>
+        <button type="button" class="bagx" data-action="bag" style="--i:2">BAG (<span class="bag-count">0</span>)</button>
+        <button type="button" class="bagx" data-action="bag" style="--i:3">BAG (<span class="bag-count">0</span>)</button>
+        <button type="button" class="bagx" data-action="bag" style="--i:4">BAG (<span class="bag-count">0</span>)</button>
+        <button type="button" class="bagx" data-action="bag" style="--i:5">BAG (<span class="bag-count">0</span>)</button>
+        <button type="button" class="bagx" data-action="bag" style="--i:6">BAG (<span class="bag-count">0</span>)</button>
+        <a class="xbtn" href="../" aria-label="Back to bencarrillo.com" title="Back to bencarrillo.com">✕</a>
+      </span>
+    </header>
+    <div class="main">
+      <ol class="thumbs" id="thumbs" aria-label="Slides"></ol>
+      <section class="stage" id="stage" aria-live="polite">
+        <div class="slide-wrap" id="slide-wrap"><div class="slide" id="slide"></div></div>
+        <div class="sorter" id="sorter" hidden></div>
+        <div class="notes" id="notes" contenteditable="true" spellcheck="false" aria-label="Notes" data-ph="Click to add notes" hidden></div>
+      </section>
+    </div>
+
+    <footer class="status">
+      <span class="st-slide" id="status-slide">Slide 1 of 1</span>
+      <span class="st-right">
+        <button type="button" class="st-notes" data-action="notes" aria-pressed="false">≡ Notes</button>
+        <button type="button" class="vbtn" data-action="normal" title="Normal" aria-label="Normal view"><svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="11" fill="none" stroke="currentColor"/><rect x="1.5" y="2.5" width="3.5" height="11" fill="currentColor" opacity=".35"/></svg></button>
+        <button type="button" class="vbtn" data-action="sorter" title="Slide sorter" aria-label="All slides"><svg viewBox="0 0 16 16"><g fill="none" stroke="currentColor"><rect x="1.5" y="2.5" width="5.5" height="4.5"/><rect x="9" y="2.5" width="5.5" height="4.5"/><rect x="1.5" y="9" width="5.5" height="4.5"/><rect x="9" y="9" width="5.5" height="4.5"/></g></svg></button>
+        <button type="button" class="vbtn" data-action="show" title="Slide show" aria-label="Present"><svg viewBox="0 0 16 16"><g fill="none" stroke="currentColor"><path d="M1.5 2.5h13M2.5 2.5v8h11v-8M8 10.5v2.5M5.5 14.5 8 13l2.5 1.5"/></g></svg></button>
+        <span class="zoom">
+          <button type="button" data-action="zoom-out" aria-label="Zoom out">−</button>
+          <input type="range" id="zoom" min="40" max="200" step="5" value="100" aria-label="Zoom">
+          <button type="button" data-action="zoom-in" aria-label="Zoom in">+</button>
+          <span id="zoom-val">100%</span>
+          <button type="button" data-action="fit" class="fit" title="Fit slide to window" aria-label="Fit">⤢</button>
+        </span>
+      </span>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,5 +1,31 @@
 # BEN CARRILLO
 
+## Versión 2 (simple) — lo que está activo ahora
+
+- `index.html` + `css/home.css` + `js/home.js`: home simple (nombre, demo, MERCH / MUSIC / MAILING LIST / TOUR, cintas, logo de Discord que rebota).
+- `shop/`: tienda tipo PowerPoint (miniaturas a la izquierda, zoom y presentar abajo), bolsa y pago con PayPal.
+- `wikipedia/`: la **Mikipedia** falsa de Ben en 2033. Se abre en otra pestaña desde el nombre, en `bencarrillo.com/wikipedia/`.
+
+### Cambiar cosas rápido
+
+| Qué | Dónde |
+| --- | --- |
+| Canción demo | Subir el mp3 a `assets/audio/` y poner nombre y ruta en `content/demo.json`. Si no hay archivo, dice COMING SOON. |
+| Link de Discord | `href="#"` del elemento `id="discord"` en `index.html`. |
+| Lista de correo | `data-endpoint` del formulario `mail-form` en `index.html` (URL de Formspree, Mailchimp, etc.). Vacío = vista previa, no guarda nada. |
+| Imágenes de las casillas | Las `<img>` dentro de cada `.tile` en `index.html`. En TOUR, la palabra lleva a Bandsintown y el bus es un juguete (3 clics: CHACARA CHACARA, 5: se va y cae del cielo). |
+| Animaciones random (PowerPoint mal hecho) | Lista `moves` al final de `js/home.js`. |
+| Texto de las cintas | Los `<span>` de `.ticker` en `index.html` (repetir el mismo texto dos veces). |
+| Artículo de Mikipedia | `wikipedia/index.html`. |
+| Tienda (MERCH) | `shop/products.json`: prendas, precios, tallas e inventario por talla (0 = agotado). Las imágenes van en `images`. |
+| PayPal | `paypalClientId` en `shop/products.json` (Client ID de la app de PayPal en developer.paypal.com). Vacío = el botón dice "coming soon". |
+| Envío | `shipping`, `freeShippingFrom` y `shipsTo` en `shop/products.json`. |
+| Idiomas de la home | `js/i18n.js`. Principales: English, Español, Kaqchikel, árabe. Los raros van debajo; para agregar uno, copiar un bloque. |
+
+Lo de abajo describe la versión anterior (el cuaderno); sus archivos siguen en el repo pero ya no se cargan.
+
+---
+
 Sitio estático para GitHub Pages. HTML, CSS y JavaScript sin compilación ni dependencias de producción.
 
 ## Vista local

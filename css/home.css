@@ -1,0 +1,318 @@
+/* BEN CARRILLO — home simple. Sin bordes redondeados. */
+:root {
+  --ink: #000;
+  --blue: #1a1aff;
+  --red: #ef0000;
+  --line: #000;
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; border-radius: 0 !important; }
+
+html, body { margin: 0; background: #fff; color: var(--ink); }
+body {
+  font-family: var(--font);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
+
+a { color: inherit; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+img { display: block; max-width: 100%; height: auto; }
+
+/* ---------- cintas ---------- */
+.ticker { overflow: hidden; white-space: nowrap; font-weight: 700; line-height: 1; user-select: none; }
+.ticker--top { color: var(--red); font-size: clamp(22px, 3.2vw, 48px); padding: 10px 0 6px; }
+.ticker--bottom { color: var(--ink); font-size: clamp(16px, 2vw, 28px); padding: 10px 0; margin-top: auto; border-top: 2px solid var(--ink); }
+.ticker__track { display: inline-flex; animation: ticker 40s linear infinite; }
+.ticker__track--reverse { animation-direction: reverse; animation-duration: 55s; }
+.ticker__track span { padding-right: .4em; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+
+/* ---------- home ---------- */
+.home {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: clamp(28px, 7vh, 90px) clamp(14px, 4vw, 60px) clamp(30px, 6vh, 70px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.name {
+  margin: 0;
+  font-size: clamp(44px, 6.2vw, 96px);
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1;
+  text-align: center;
+}
+.name a { color: var(--blue); text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .1em; text-decoration-color: #333; }
+.name a:hover { color: var(--red); }
+.name a.glitch { animation: glitch .45s steps(2) 1; }
+@keyframes glitch {
+  0% { transform: translate(0); text-shadow: none; }
+  25% { transform: translate(-3px, 1px); text-shadow: 3px 0 var(--red); }
+  50% { transform: translate(3px, -1px); text-shadow: -3px 0 #00c853; }
+  75% { transform: translate(-1px, 0); text-shadow: 2px 0 var(--blue); }
+  100% { transform: translate(0); text-shadow: none; }
+}
+
+/* ---------- reproductor ---------- */
+.player {
+  margin-top: clamp(20px, 4vh, 40px);
+  width: min(520px, 100%);
+  height: 46px;
+  display: flex;
+  border: 1px solid var(--line);
+  font-size: 15px;
+  background: #fff;
+}
+.player__btn { width: 52px; flex: none; display: grid; place-items: center; border-right: 1px solid var(--line); }
+.player__btn svg { width: 12px; height: 14px; fill: var(--ink); }
+.player[data-state="paused"] .i-pause,
+.player[data-state="playing"] .i-play { display: none; }
+.player__bar { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; cursor: ew-resize; overflow: hidden; }
+.player__progress { position: absolute; inset: 0 auto 0 0; width: 0; background: #e9e9e9; }
+.player__title, .player__time { position: relative; letter-spacing: .02em; }
+.player__time { position: absolute; right: 12px; font-variant-numeric: tabular-nums; }
+.player[data-state="playing"] .player__title,
+.player[data-state="loading"] .player__title { position: absolute; left: 12px; }
+.player[data-state="off"] { opacity: .5; }
+.player[data-state="off"] .player__btn, .player[data-state="off"] .player__bar { cursor: default; }
+
+/* ---------- cuadrícula ---------- */
+.grid {
+  margin-top: clamp(30px, 6vh, 64px);
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(16px, 3vw, 56px);
+  align-items: start;
+}
+.tile { display: flex; flex-direction: column; align-items: center; text-decoration: none; text-align: center; }
+.tile__img { position: relative; width: 100%; aspect-ratio: 4 / 3; }
+.tile__img img { position: absolute; inset: 0; margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; }
+.tile__label {
+  margin-top: 14px;
+  font-size: clamp(30px, 3.6vw, 56px);
+  font-weight: 500;
+  line-height: .95;
+  letter-spacing: -.01em;
+  text-shadow: 2px 3px 3px rgba(0,0,0,.28);
+}
+.tile:hover .tile__label { color: var(--blue); text-decoration: underline; text-decoration-thickness: 2px; }
+.tile:focus-visible { outline: 2px dashed var(--blue); outline-offset: 6px; }
+
+/* MUSIC: solo la portada, cuadrada. La palabra va inclinada: el álbum se resbala sobre ella */
+.tile--music .tile__label { display: inline-block; transform: rotate(15deg); transform-origin: 50% 50%; }
+.record { position: absolute; top: 8%; bottom: 8%; left: 50%; aspect-ratio: 1; transform: translateX(-50%); }
+.tile--music .tile__img img.sleeve { position: absolute; inset: 0; max-width: none; max-height: none; width: 100%; height: 100%; box-shadow: 4px 4px 0 #000; }
+.tile--mail .tile__img img { transform: scale(1.5); }
+
+/* La pieza que gira: la portada gira lento, de vez en cuando da una vuelta rápida */
+/* el bus */
+.tile--tour { position: relative; }
+.bus { cursor: pointer; }
+.bus:focus-visible { outline: 2px dashed var(--blue); outline-offset: 4px; }
+.bus img { z-index: 2; }
+.bus.driving img { transition: none; }
+
+/* globo "CHACARA CHACARA" tipo WordArt */
+.wordart {
+  position: absolute; z-index: 45; pointer-events: none;
+  font-family: Impact, "Arial Black", sans-serif; font-weight: 900;
+  font-size: clamp(24px, 2.8vw, 46px); line-height: .95; white-space: nowrap;
+  color: #ffde00;
+  background: linear-gradient(180deg, #fff200 0%, #ff9d00 55%, #ff2a00 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 2px #000;
+  filter: drop-shadow(4px 4px 0 #1a1aff);
+  transform-origin: 50% 100%;
+}
+
+/* pedazos del álbum roto */
+.shard { position: fixed; z-index: 44; pointer-events: none; background-size: cover; will-change: transform; }
+.falling { position: fixed; z-index: 44; pointer-events: none; box-shadow: 4px 4px 0 #000; }
+.falling-pivot { position: fixed; z-index: 44; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; }
+.falling-pivot .falling { position: absolute; max-width: none; max-height: none; }
+.tile--music.gone .record { visibility: hidden; }
+.tile--music.back .record { animation: fade-in .5s ease 1; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes ppt-appear { 0% { clip-path: inset(0 100% 0 0); } 100% { clip-path: inset(0 0 0 0); } }
+
+/* PowerPoint mal hecho */
+.ppt-fly { animation: ppt-fly .7s cubic-bezier(.3,1.6,.6,1) 1; }
+@keyframes ppt-fly { 0% { transform: translateX(-110vw); } 100% { transform: translateX(0); } }
+.ppt-font { font-family: "Comic Sans MS", "Comic Neue", "Chalkboard SE", cursive !important; transform: rotate(-4deg); display: inline-block; color: #c000c0; }
+.ppt-times { font-family: "Times New Roman", Times, serif !important; font-style: italic; color: #006400; }
+.name a.wordart-mode {
+  background: linear-gradient(90deg, #ff0000, #ff9900, #ffee00, #00c853, #1a1aff, #9c27b0);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1.5px #000; display: inline-block; transform: skewX(-12deg) scaleY(1.25);
+  filter: drop-shadow(5px 5px 0 #999);
+}
+.ppt-checker { animation: ppt-checker .8s steps(1) 1; }
+@keyframes ppt-checker {
+  0% { -webkit-mask: conic-gradient(#000 25%, #0000 0 50%, #000 0 75%, #0000 0) 0 0 / 40px 40px; }
+  33% { -webkit-mask: conic-gradient(#000 50%, #0000 0 75%, #000 0) 0 0 / 40px 40px; }
+  66% { -webkit-mask: conic-gradient(#000 75%, #0000 0) 0 0 / 40px 40px; }
+  100% { -webkit-mask: none; }
+}
+.ppt-tilt { transform: rotate(-7deg) translateY(10px); transition: transform .3s steps(2); }
+
+
+/* Animación ocasional: una casilla "salta" */
+.tile.jolt .tile__img { animation: jolt .5s steps(4) 1; }
+@keyframes jolt {
+  0% { transform: translate(0,0) rotate(0); }
+  25% { transform: translate(-4px,-6px) rotate(-3deg); }
+  50% { transform: translate(5px,-2px) rotate(3deg); }
+  75% { transform: translate(-2px,2px) rotate(-1deg); }
+  100% { transform: translate(0,0) rotate(0); }
+}
+
+/* ---------- idiomas ---------- */
+.home { position: relative; }
+.lang-btn { position: absolute; top: 10px; left: clamp(14px, 4vw, 60px); font-size: 13px; font-weight: 700; padding: 5px 10px; border: 1px solid #000; background: #fff; box-shadow: 2px 2px 0 #000; }
+.lang-btn:hover { background: #000; color: #fff; }
+.lang-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.win--lang { width: min(460px, calc(100vw - 24px)); }
+.langs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.langs .lang { padding: 8px 10px; border: 1px solid #000; background: #fff; text-align: left; font-weight: 700; }
+.langs--weird .lang { font-weight: 400; }
+.langs .lang:hover, .langs .lang.on { background: #000; color: #fff; }
+.langs__sep { text-align: center; margin: 10px 0; color: #999; letter-spacing: .3em; }
+.lang-random { margin-top: 12px; width: 100%; padding: 10px; border: 1px solid #000; background: #ffff00; font-weight: 700; box-shadow: 3px 3px 0 #000; }
+.lang-random:active { transform: translate(3px, 3px); box-shadow: none; }
+.wordart--center { position: fixed; left: 50%; top: 45%; z-index: 70; font-size: clamp(36px, 7vw, 96px); }
+html.upside body { transform: rotate(180deg); }
+[dir="rtl"].tile__label, .tile__label[dir="rtl"] { font-family: Tahoma, Arial, sans-serif; }
+
+/* ---------- pie ---------- */
+.foot { text-align: center; font-size: 12px; color: #999; padding: 10px 12px 16px; }
+.foot a { color: #999; }
+
+/* ---------- ventanas estilo Mac clásico ---------- */
+.win {
+  position: fixed;
+  z-index: 50;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  display: flex; flex-direction: column;
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: 3px 3px 0 #000;
+  font-family: Geneva, Verdana, var(--font);
+  font-size: 14px;
+}
+.win[hidden] { display: none; }
+.win.pop { animation: pop .18s steps(3) 1; }
+@keyframes pop { from { clip-path: inset(48% 48% 48% 48%); } to { clip-path: inset(0); } }
+
+.win__bar {
+  position: relative;
+  height: 22px; flex: none;
+  border-bottom: 1px solid #000;
+  background: repeating-linear-gradient(#fff 0 2px, #000 2px 3px) 0 4px / 100% 13px no-repeat, #fff;
+  cursor: grab;
+  touch-action: none;
+}
+.win__bar:active { cursor: grabbing; }
+.win__close { position: absolute; left: 8px; top: 4px; width: 13px; height: 13px; border: 1px solid #000; background: #fff; box-shadow: 0 0 0 2px #fff; }
+.win__close:active { background: #000; }
+.win__title { margin: 0; position: absolute; left: 50%; top: 0; transform: translateX(-50%); padding: 0 8px; background: #fff; font-size: 13px; font-weight: 700; line-height: 21px; white-space: nowrap; }
+.win__body { padding: 16px; overflow: auto; }
+
+/* música */
+.music__cover { width: 140px; margin: 0 auto; border: 1px solid #000; }
+.music__name { text-align: center; font-weight: 700; margin: 10px 0 14px; }
+.links { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.links a { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border: 1px solid #000; text-decoration: none; }
+.links a:hover, .links a:focus-visible { background: #000; color: #fff; outline: none; }
+.links b { font-weight: 400; color: #666; }
+.links a:hover b { color: #fff; }
+
+/* formulario */
+.form { display: grid; gap: 12px; }
+.form__intro { margin: 0 0 4px; }
+.form label { display: grid; gap: 4px; font-weight: 700; font-size: 13px; }
+.form input { font: inherit; font-weight: 400; padding: 8px; border: 1px solid #000; background: #fff; width: 100%; }
+.form input:focus { outline: 2px solid var(--blue); outline-offset: -2px; }
+.form input[aria-invalid="true"] { border-color: var(--red); background: #fff3f3; }
+.form button[type="submit"] { justify-self: start; padding: 8px 22px; border: 1px solid #000; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #000; margin: 4px 0 0 3px; background: #fff; font-weight: 700; }
+.form button[type="submit"]:active { background: #000; color: #fff; }
+.form__msg { margin: 0; min-height: 1.2em; font-size: 13px; }
+
+/* ---------- discord que vuela ---------- */
+.discord {
+  position: fixed; z-index: 40; left: 0; top: 0;
+  width: 190px; height: auto;
+  display: block;
+  will-change: transform;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-drag: none;
+}
+.discord img { display: block; width: 100%; height: auto; pointer-events: none; }
+.discord.grabbed { cursor: grabbing; }
+.discord.shaken img { animation: shake .12s steps(2) infinite; }
+@keyframes shake { 50% { transform: translate(2px, -2px) scale(1.1); } }
+/* esquina: tiembla cada vez más fuerte, como si fuera a explotar */
+.discord.critical { animation: critical 1.3s linear 1; }
+.discord.critical img { animation: shake .06s steps(2) infinite; }
+@keyframes critical {
+  0% { filter: drop-shadow(0 0 0 rgba(255,60,0,0)); }
+  60% { filter: drop-shadow(0 0 6px rgba(255,60,0,.7)); }
+  100% { filter: drop-shadow(0 0 16px rgba(255,60,0,1)) brightness(1.3); }
+}
+/* Discord metido a la fuerza en una esquina: todo el sitio tiembla */
+html.quake .home, html.quake .ticker, html.quake .foot { animation: quake .09s linear infinite; }
+@keyframes quake {
+  0% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(-3px, 2px) rotate(-.3deg); }
+  50% { transform: translate(2px, -3px) rotate(.25deg); }
+  75% { transform: translate(-2px, -1px) rotate(-.2deg); }
+  100% { transform: translate(0, 0) rotate(0); }
+}
+/* la explosión: estallido blanco tipo estrella */
+.star { position: fixed; z-index: 95; width: 1600px; height: 1600px; pointer-events: none;
+  background:
+    radial-gradient(circle, #fff 0 6%, rgba(255,255,255,.95) 10%, rgba(255,255,255,.6) 18%, transparent 34%),
+    repeating-conic-gradient(rgba(255,255,255,.95) 0 1.6deg, transparent 1.6deg 9deg);
+  -webkit-mask: radial-gradient(circle, #000 0 18%, rgba(0,0,0,.6) 32%, transparent 62%);
+          mask: radial-gradient(circle, #000 0 18%, rgba(0,0,0,.6) 32%, transparent 62%);
+  filter: drop-shadow(0 0 30px rgba(255,255,255,.9)); }
+.flash { position: fixed; inset: 0; z-index: 94; background: #fff; pointer-events: none; }
+.bit { position: fixed; left: 0; top: 0; z-index: 85; pointer-events: none; will-change: transform; }
+.bit--char { line-height: 1; white-space: pre; }
+.blown { visibility: hidden; }
+/* después: piezas sueltas que se arrastran y se pegan donde uno quiera */
+html.rebuilt .loose:not(.lang-btn) { position: relative; }
+html.rebuilt .loose { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+html.rebuilt .loose * { -webkit-user-drag: none; }
+.loose.held { cursor: grabbing; filter: drop-shadow(5px 8px 0 rgba(0,0,0,.22)); }
+.reset-site { position: fixed; top: 10px; right: 12px; z-index: 300; font-size: 13px; font-weight: 700; padding: 6px 12px; border: 1px solid #000; background: #fff; box-shadow: 2px 2px 0 #000; }
+.reset-site[hidden] { display: none; }
+.reset-site:hover { background: #000; color: #fff; }
+.reset-site:active { transform: translate(2px, 2px); box-shadow: none; }
+.discord__tip { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 4px; font-size: 11px; font-weight: 700; white-space: nowrap; background: #fff; border: 1px solid #000; padding: 1px 4px; opacity: 0; pointer-events: none; }
+.discord:hover .discord__tip, .discord:focus-visible .discord__tip { opacity: 1; }
+
+/* ---------- celular ---------- */
+@media (max-width: 760px) {
+  .grid { grid-template-columns: 1fr 1fr; row-gap: 34px; }
+  .name { margin-top: 34px; }
+  .form input { font-size: 16px; }   /* iPhone no hace zoom al tocar el campo */
+  .tile--music .tile__label { transform: rotate(-15deg); }   /* en celular se resbala hacia el centro */
+  .tile__label { font-size: clamp(28px, 9vw, 44px); }
+  .discord { width: 130px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker__track, .name a.glitch, .ppt-fly, .ppt-checker, .tile--music.back .record, .tile.jolt .tile__img, .win.pop { animation: none !important; }
+}
