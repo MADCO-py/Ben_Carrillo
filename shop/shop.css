@@ -153,8 +153,10 @@ a { color: inherit; }
   .zoom, .st-slide, .vbtn[data-action="normal"], .st-notes, .notes { display: none !important; }
   .status { gap: 10px; }
   .topbar__title { display: none; }
-  .topbar__right { margin-left: 0; flex: 1; justify-content: flex-end; gap: 2px; overflow-x: auto; }
-  .bagx { padding: 3px 5px; font-size: calc(9px + var(--i) * .5px); }
+  .topbar { padding-left: 6px; }
+  .topbar__right { margin-left: 0; flex: 1; justify-content: space-between; gap: 1px; min-width: 0; }
+  .bagx { padding: 2px 3px; font-size: calc(8px + var(--i) * .35px); letter-spacing: -.02em; }
+  .xbtn { width: 34px; margin-left: 2px; flex: none; }
 }
 @container slide (max-width: 560px) {
   .slide:not(.mini) .slide__inner { position: relative; padding: 7cqw 6cqw; }

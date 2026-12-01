@@ -106,6 +106,12 @@
   // bencarrillo.com/#mailing-list abre la ventana directo (lo usa la tienda cuando algo se agota)
   if (location.hash === '#mailing-list') open($('#win-mail'));
 
+  // tocar el fondo (fuera de cualquier ventana) cierra las ventanas abiertas
+  document.addEventListener('pointerdown', e => {
+    if (e.target.closest('.win, [data-open], #music-tile, .falling-pivot')) return;
+    $$('.win:not([hidden])').forEach(close);
+  });
+
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     const top = $$('.win:not([hidden])').sort((a, b) => b.style.zIndex - a.style.zIndex)[0];
@@ -326,7 +332,7 @@
       }
     }
 
-    /* física de los escombros: gravedad, rebotan en paredes, techo y suelo, y se quedan quietos */
+    /* física de los escombros: gravedad (hacia abajo, o hacia donde se incline el celular), rebotan en las paredes y se quedan quietos */
     const G = 2600;
     function launch(b, c) {
       document.body.appendChild(b.node);
@@ -345,18 +351,24 @@
       b.vr = (Math.random() * 2 - 1) * (b.junk ? 1400 : 900);
       b.rest = 0;
     }
-    function stepBit(b, dt, W, H) {
-      b.vy += G * dt;
+    function stepBit(b, dt, W, H, gx = 0, gy = 1) {
+      b.vx += G * gx * dt; b.vy += G * gy * dt;
       b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.vr * dt;
-      if (b.x < 0) { b.x = 0; b.vx = Math.abs(b.vx) * .55; b.vr *= -.7; }
-      if (b.x + b.w > W) { b.x = W - b.w; b.vx = -Math.abs(b.vx) * .55; b.vr *= -.7; }
-      if (b.y < 0) { b.y = 0; b.vy = Math.abs(b.vy) * .5; }
-      if (b.y + b.h > H) {
-        b.y = H - b.h;
-        if (b.vy > 140) { b.vy = -b.vy * .42; b.vx *= .78; b.vr *= .6; }   // rebota en el suelo, cada vez menos
-        else { b.vy = 0; b.vx *= Math.pow(.02, dt); b.vr *= Math.pow(.01, dt); }
-      }
-      const still = b.y + b.h >= H - .5 && Math.abs(b.vx) < 8 && b.vy === 0;
+      let pressed = false;
+      // choque con una pared: si la gravedad empuja contra ella, rebota cada vez menos y se asienta; si no, solo rebota
+      const wall = (lowSide, axis) => {
+        const v = axis === 'x' ? 'vx' : 'vy', o = axis === 'x' ? 'vy' : 'vx', g = axis === 'x' ? gx : gy;
+        const press = lowSide ? g < -.15 : g > .15;
+        const into = lowSide ? -b[v] : b[v];
+        if (press && into <= 140) { b[v] = 0; b[o] *= Math.pow(.02, dt); b.vr *= Math.pow(.01, dt); pressed = true; }
+        else if (press) { b[v] = -b[v] * .42; b[o] *= .78; b.vr *= .6; }
+        else { b[v] = (lowSide ? 1 : -1) * Math.abs(b[v]) * (axis === 'x' ? .55 : .5); if (axis === 'x') b.vr *= -.7; }
+      };
+      if (b.x < 0) { b.x = 0; wall(true, 'x'); }
+      if (b.x + b.w > W) { b.x = W - b.w; wall(false, 'x'); }
+      if (b.y < 0) { b.y = 0; wall(true, 'y'); }
+      if (b.y + b.h > H) { b.y = H - b.h; wall(false, 'y'); }
+      const still = Math.hypot(b.vx, b.vy) < 8 && (pressed || Math.hypot(gx, gy) < .15);
       b.rest = still ? b.rest + dt : 0;
       b.node.style.transform = `translate(${b.x}px, ${b.y}px) rotate(${b.rot}deg)`;
     }
@@ -365,7 +377,10 @@
       busy = true;
       html.classList.add('wrecked');
       // iPhone pide permiso para leer el movimiento (se pide aquí porque viene de soltar el dedo)
-      if (isMobile() && window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') DeviceMotionEvent.requestPermission().catch(() => {});
+      if (isMobile()) {
+        if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') DeviceMotionEvent.requestPermission().catch(() => {});
+        if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {});
+      }
       starBurst(c);
       const parts = $$(PIECES);
       const rects = parts.map(el => el.getBoundingClientRect());
@@ -396,15 +411,43 @@
       };
       requestAnimationFrame(tick);
 
-      // 2b) en celular: se quedan solo los escombros. Agitar suave los sacude; agitar fuerte arma todo otra vez.
+      // 2b) en celular: se quedan solo los escombros y se portan como agua: caen hacia donde se incline el celular
+      //     (si se voltea, todo se va al otro lado). Agitar suave los sacude; agitar fuerte arma todo otra vez.
       function mobileWreck() {
         let running = false, lastT2 = 0, lastA = null, strong = [];
+        let gx = 0, gy = 1;                        // hacia dónde jala la gravedad en la pantalla
         const loop = now => {
           const dt = Math.min((now - lastT2) / 1000, 1 / 30); lastT2 = now;
+          const thick = Math.pow(.45, dt);         // un poco de "agua": frena el movimiento suave
           let moving = 0;
-          for (const b of bits) { if (!b.node.isConnected) continue; for (let k = 0; k < 2; k++) stepBit(b, dt / 2, innerWidth, innerHeight); if (b.rest < .25) moving++; }
+          for (const b of bits) {
+            if (!b.node.isConnected) continue;
+            for (let k = 0; k < 2; k++) stepBit(b, dt / 2, innerWidth, innerHeight, gx, gy);
+            b.vx *= thick; b.vy *= thick;
+            if (b.rest < .25) moving++;
+          }
           if (moving && mobileRestore) requestAnimationFrame(loop); else running = false;
         };
+        // inclinación del celular → gravedad en la pantalla (también si está en horizontal)
+        const onTilt = e => {
+          if (e.beta == null || e.gamma == null) return;
+          const be = e.beta * Math.PI / 180, ga = e.gamma * Math.PI / 180;
+          const x = Math.sin(ga) * Math.cos(be), y = Math.sin(be);
+          const ang = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * Math.PI / 180;
+          const nx = x * Math.cos(ang) + y * Math.sin(ang), ny = -x * Math.sin(ang) + y * Math.cos(ang);
+          if (Math.hypot(nx - gx, ny - gy) > .04) {
+            gx = nx; gy = ny;
+            for (const b of bits) b.rest = 0;
+            wake();
+          }
+        };
+        addEventListener('deviceorientation', onTilt);
+        // mensajito discreto en medio
+        const hint = document.createElement('p');
+        hint.className = 'shake-hint';
+        hint.dataset.t = 'shake';
+        hint.textContent = window.i18n ? i18n.t('shake') : 'shake it';
+        document.body.appendChild(hint);
         const wake = () => { if (!running) { running = true; lastT2 = performance.now(); requestAnimationFrame(loop); } };
         const onMotion = e => {
           const a = e.accelerationIncludingGravity || e.acceleration;
@@ -422,7 +465,7 @@
               }
               wake();
             }
-            if (d > 26) {                       // agitada fuerte (varias seguidas): se arma solo
+            if (d > 22) {                       // agitada fuerte (varias seguidas): se arma solo
               const now = performance.now();
               strong = strong.filter(t => now - t < 900); strong.push(now);
               if (strong.length >= 3 && mobileRestore) mobileRestore();
@@ -436,6 +479,8 @@
         mobileRestore = () => {
           mobileRestore = null;
           removeEventListener('devicemotion', onMotion);
+          removeEventListener('deviceorientation', onTilt);
+          hint.classList.add('bye'); setTimeout(() => hint.remove(), 400);
           resetBtn.hidden = true;
           let left = 0;
           bits.forEach(b => {
@@ -758,11 +803,11 @@
     busy = true;
     bus.classList.add('driving');
     const r = busImg.getBoundingClientRect();
-    const away = innerWidth - r.left + 40;
+    const away = -(r.right + 40);                                      // sale por la izquierda: hacia donde ve el frente
     const out = busImg.animate([
       { transform: 'translateX(0)' },
-      { transform: 'translateX(-14px) rotate(1deg)', offset: .12 },   // agarra impulso
-      { transform: `translateX(${away}px) rotate(-1deg)` }
+      { transform: 'translateX(14px) rotate(-1deg)', offset: .12 },   // agarra impulso
+      { transform: `translateX(${away}px) rotate(1deg)` }
     ], { duration: 1500, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' });
     out.onfinish = () => {
       setTimeout(() => {

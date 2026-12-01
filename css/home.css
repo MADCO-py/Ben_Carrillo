@@ -306,7 +306,7 @@ html.rebuilt .loose * { -webkit-user-drag: none; }
 /* ---------- celular ---------- */
 @media (max-width: 760px) {
   .grid { grid-template-columns: 1fr 1fr; row-gap: 34px; }
-  .name { margin-top: 34px; }
+  .name { margin-top: 34px; font-size: min(44px, 12vw); white-space: nowrap; }
   .form input { font-size: 16px; }   /* iPhone no hace zoom al tocar el campo */
   .tile--music .tile__label { transform: rotate(-15deg); }   /* en celular se resbala hacia el centro */
   .tile__label { font-size: clamp(28px, 9vw, 44px); }
@@ -315,4 +315,22 @@ html.rebuilt .loose * { -webkit-user-drag: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .ticker__track, .name a.glitch, .ppt-fly, .ppt-checker, .tile--music.back .record, .tile.jolt .tile__img, .win.pop { animation: none !important; }
+}
+
+/* ---------- después de explotar en celular: mensajito discreto en medio ---------- */
+.shake-hint { position: fixed; left: 50%; top: 50%; z-index: 90; margin: 0; transform: translate(-50%, -50%);
+  font-size: 11px; letter-spacing: .18em; text-transform: lowercase; color: #000; opacity: 0; pointer-events: none;
+  animation: shake-hint-in 1.2s ease .6s forwards, shake-hint-wiggle 2.4s ease-in-out 2s infinite; }
+.shake-hint.bye { animation: none; opacity: 0; transition: opacity .3s; }
+@keyframes shake-hint-in { to { opacity: .45; } }
+@keyframes shake-hint-wiggle { 0%, 82%, 100% { transform: translate(-50%, -50%) rotate(0); } 86% { transform: translate(-50%, -50%) rotate(-6deg); } 90% { transform: translate(-50%, -50%) rotate(6deg); } 94% { transform: translate(-50%, -50%) rotate(-3deg); } }
+
+/* ---------- la X de las ventanas: que se vea y que sea fácil de tocar ---------- */
+.win__close { display: grid; place-items: center; padding: 0; width: 15px; height: 15px; top: 3px; font: 700 11px/1 Geneva, Verdana, sans-serif; color: #000; cursor: pointer; }
+.win__close::before { content: '✕'; }
+.win__close:active { color: #fff; }
+@media (max-width: 760px) {
+  .win__bar { height: 30px; background-size: 100% 13px; background-position: 0 8px; }
+  .win__close { width: 24px; height: 24px; top: 2px; left: 6px; font-size: 15px; }
+  .win__title { line-height: 29px; }
 }
