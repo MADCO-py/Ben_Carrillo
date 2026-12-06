@@ -815,25 +815,50 @@
     }
   }).observe(winMusic, { attributes: true, attributeFilter: ['hidden'] });
 
-  /* ---------- TOUR: un clic en el bus o en TOUR → sale "CHACARA CHACARA" y después se va a la página de la gira ---------- */
+  /* ---------- TOUR (bus o palabra TOUR): 1.er clic "CHACARA CHACARA", 2.º el bus arranca, 3.º lleva a la página de la gira ---------- */
   const bus = $('.bus');
+  const busImg = $('img', bus);
   const tourLink = $('.tile--tour .tile__label');
-  let leaving = false;
+  let tourClicks = 0, driving = false;
   const goTour = e => {
-    // ctrl/cmd/clic del medio en el link: que abra en otra pestaña como siempre
-    if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) return;
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) return;   // ctrl/cmd: otra pestaña, como siempre
     if (e) e.preventDefault();
-    if (leaving) return;
-    leaving = true;
-    const url = tourLink.href;
-    if (reduced) { location.href = url; return; }
-    $('img', bus).animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-6px) rotate(-2deg)' }, { transform: 'translateY(0)' }], { duration: 160 });
-    chacara();
-    setTimeout(() => { location.href = url; leaving = false; }, 1700);
+    tourClicks++;
+    if (reduced || tourClicks >= 3) { tourClicks = 0; location.href = tourLink.href; return; }
+    busImg.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-6px) rotate(-2deg)' }, { transform: 'translateY(0)' }], { duration: 160 });
+    if (tourClicks === 1) chacara();
+    if (tourClicks === 2) drive();
   };
   bus.addEventListener('click', goTour);
   tourLink.addEventListener('click', goTour);
-  addEventListener('pageshow', () => { leaving = false; });   // al regresar con "atrás" vuelve a funcionar
+  addEventListener('pageshow', () => { tourClicks = 0; });   // al regresar con "atrás" empieza otra vez
+
+  // el bus arranca, se va por la izquierda (hacia donde ve el frente) y regresa cayendo del cielo
+  function drive() {
+    if (driving) return;
+    driving = true;
+    const r = busImg.getBoundingClientRect();
+    const out = busImg.animate([
+      { transform: 'translateX(0)' },
+      { transform: 'translateX(14px) rotate(-1deg)', offset: .12 },
+      { transform: `translateX(${-(r.right + 40)}px) rotate(1deg)` }
+    ], { duration: 1500, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' });
+    out.onfinish = () => setTimeout(() => {
+      const sky = -(r.top + r.height + 40);
+      busImg.animate([
+        { transform: `translateY(${sky}px) rotate(-12deg)` },
+        { transform: 'translateY(0) rotate(4deg)', offset: .55 },
+        { transform: 'translateY(-38px) rotate(-3deg)', offset: .7 },
+        { transform: 'translateY(0) rotate(1deg)', offset: .82 },
+        { transform: 'translateY(-10px) rotate(0)', offset: .9 },
+        { transform: 'translateY(0) rotate(0)' }
+      ], { duration: 1300, easing: 'cubic-bezier(.4,0,.8,.6)' }).onfinish = () => {
+        document.body.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-6px,4px)' }, { transform: 'translate(5px,-3px)' }, { transform: 'translate(-2px,2px)' }, { transform: 'translate(0,0)' }], { duration: 300, easing: 'steps(4)' });
+        driving = false;
+      };
+      out.cancel();
+    }, 900);
+  }
 
   function chacara() {
     const w = document.createElement('div');
