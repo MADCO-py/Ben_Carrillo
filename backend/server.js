@@ -65,8 +65,8 @@ app.get('/admin*', (req, res) => res.sendFile(path.join(ADMIN_PANEL_DIR, 'index.
 // ---- Sitio público ----
 // Solo se sirven las carpetas del sitio (nunca backend/, .git, .env, etc.).
 const estatico = (rel, opts = {}) => express.static(path.join(SITE_DIR, rel), { index: ['index.html'], ...opts });
-app.get(['/index.html', '/shop/index.html', '/wikipedia/index.html'], (req, res) => res.redirect(301, req.path.replace(/index\.html$/, '')));
-['css', 'js', 'assets', 'content', 'shop', 'wikipedia'].forEach((dir) => {
+app.get(['/index.html', '/shop/index.html', '/wikipedia/index.html', '/privacidad/index.html'], (req, res) => res.redirect(301, req.path.replace(/index\.html$/, '')));
+['css', 'js', 'assets', 'content', 'shop', 'wikipedia', 'privacidad'].forEach((dir) => {
   app.use('/' + dir, estatico(dir, { maxAge: dir === 'assets' ? '7d' : 0 }));
 });
 ['robots.txt', 'sitemap.xml'].forEach((f) => app.get('/' + f, (req, res) => res.sendFile(path.join(SITE_DIR, f))));

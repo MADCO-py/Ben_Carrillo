@@ -12,7 +12,9 @@
       checkEmail: 'Check your email.', preview: 'Preview only — not connected yet. Nothing was saved.',
       sending: 'Sending…', done: 'You’re in. Maltiox!', failed: 'Something failed. Try again.',
       discord: 'join the discord', lang: 'Language', random: 'Surprise me', reset: 'Reset to original',
-      phoneInvalid: 'Check the phone number and the country code.', searchCountry: 'Search country or code…', shake: 'shake it', rearrange: 'put it back together yourself'
+      phoneInvalid: 'Check the phone number and the country code.', searchCountry: 'Search country or code…',
+      privacy: 'Privacy', privacyNote: 'This site uses anonymous analytics.',
+      consent: 'By joining you agree to receive emails (and texts if you add your phone) from Ben Carrillo. Unsubscribe anytime.', shake: 'shake it', rearrange: 'put it back together yourself'
     }},
     { code: 'es', name: 'Español', main: true, t: {
       ticker: 'HIJO DE JAH YA SALIÓ 🛒 CANCIÓN NUEVA MUY PRONTO 🛒 MERCH 🛒 UNITE A LA LISTA DE CORREO 🛒 HECHO EN GUATEMALA 🛒',
@@ -23,7 +25,9 @@
       checkEmail: 'Revisá tu correo.', preview: 'Solo vista previa: todavía no está conectado. No se guardó nada.',
       sending: 'Enviando…', done: '¡Ya estás adentro! Maltiox.', failed: 'Algo falló. Intentá de nuevo.',
       discord: 'entrá al discord', lang: 'Idioma', random: 'Sorprendeme', reset: 'Restablecer original',
-      phoneInvalid: 'Revisá el número y el código del país.', searchCountry: 'Buscá tu país o código…', shake: 'agítalo', rearrange: 'reordénalo tú mismo'
+      phoneInvalid: 'Revisá el número y el código del país.', searchCountry: 'Buscá tu país o código…',
+      privacy: 'Privacidad', privacyNote: 'Este sitio usa analíticas anónimas.',
+      consent: 'Al unirte aceptás recibir correos (y mensajes si dejás tu teléfono) de Ben Carrillo. Podés darte de baja cuando quieras.', shake: 'agítalo', rearrange: 'reordénalo tú mismo'
     }},
     // Kaqchikel: solo palabras documentadas (ver docs/FUENTES.md); el resto queda en español hasta revisión.
     { code: 'cak', name: 'Kaqchikel', main: true, fallback: 'es', t: {
@@ -38,7 +42,9 @@
       checkEmail: 'تحقق من بريدك الإلكتروني.', preview: 'معاينة فقط: لم يتم حفظ أي شيء.',
       sending: 'جارٍ الإرسال…', done: 'أنت معنا. شكرًا!', failed: 'حدث خطأ. حاول مرة أخرى.',
       discord: 'انضم إلى ديسكورد', lang: 'اللغة', random: 'فاجئني', reset: 'استعادة الأصل',
-      phoneInvalid: 'تحقق من رقم الهاتف ورمز الدولة.', searchCountry: 'ابحث عن بلدك أو الرمز…', shake: 'هزّه'
+      phoneInvalid: 'تحقق من رقم الهاتف ورمز الدولة.', searchCountry: 'ابحث عن بلدك أو الرمز…',
+      privacy: 'الخصوصية', privacyNote: 'يستخدم هذا الموقع تحليلات مجهولة الهوية.',
+      consent: 'بالانضمام توافق على تلقي رسائل بريد إلكتروني (ورسائل نصية إذا أضفت رقمك) من بن كاريو. يمكنك إلغاء الاشتراك في أي وقت.', shake: 'هزّه'
     }},
 
     /* ---------- los raros ---------- */

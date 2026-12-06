@@ -1,1 +1,0 @@
-Poner aquí la canción demo como demo.mp3 (o cambiar la ruta en content/demo.json).

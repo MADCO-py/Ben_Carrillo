@@ -129,6 +129,49 @@
   /* ---------- mailing list ---------- */
   const form = $('#mail-form');
   const msg = $('.form__msg', form);
+  // GRACIAS + el gato, solos en la pantalla (sin ventana). El gato crece mientras corre su GIF
+  // (3,1 s) y, cuando termina, desaparecen los dos.
+  const DURACION_GATO = 3140;
+  function mostrarGracias() {
+    // 1) donde dice BEN CARRILLO, ahora dice GRACIAS (misma posición y tamaño)
+    const logo = $('.name__logo');
+    const original = { src: logo.getAttribute('src'), w: logo.getAttribute('width'), h: logo.getAttribute('height') };
+    logo.src = 'assets/images/home/gracias.webp';
+    logo.setAttribute('width', '666'); logo.setAttribute('height', '258');
+    document.body.classList.add('gracias-on');
+    if (!reduced) logo.animate([{ transform: 'scale(0) rotate(-12deg)' }, { transform: 'scale(1.12) rotate(3deg)', offset: .6 }, { transform: 'scale(1) rotate(-2deg)' }], { duration: 600, easing: 'cubic-bezier(.3,1.4,.6,1)' });
+
+    // 2) después de GRACIAS, el gato sale pequeñito en el centro y crece hasta tapar toda la pantalla
+    const capa = document.createElement('div');
+    capa.className = 'gracias-show';
+    capa.innerHTML = '<img class="gracias-show__gato" alt="" width="400" height="225">';
+    const gato = capa.querySelector('.gracias-show__gato');
+    let empezo = false, cargado = false, listoTexto = false;
+    const empezar = () => {
+      if (empezo || !cargado || !listoTexto) return;
+      empezo = true;
+      // el gato tapa TODA la pantalla (GRACIAS queda debajo)
+      Object.assign(gato.style, { left: '0', top: '0', width: '100vw', height: '100vh', objectFit: 'cover' });
+      document.body.appendChild(capa);
+      if (!reduced) gato.animate([{ transform: 'scale(.06)' }, { transform: 'scale(1)' }], { duration: 600, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
+      // 3) cuando termina el GIF, desaparece el gato y vuelve BEN CARRILLO
+      setTimeout(() => {
+        capa.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => {
+          capa.remove();
+          logo.src = original.src; logo.setAttribute('width', original.w); logo.setAttribute('height', original.h);
+          document.body.classList.remove('gracias-on');
+        };
+      }, DURACION_GATO);
+    };
+    const yaCargo = () => { cargado = true; empezar(); };
+    gato.addEventListener('load', yaCargo, { once: true });
+    gato.addEventListener('error', yaCargo, { once: true });
+    // ?t= hace que el GIF arranque desde el primer cuadro cada vez
+    gato.src = 'assets/images/home/gracias-gato.webp?t=' + Date.now();
+    setTimeout(() => { listoTexto = true; empezar(); }, reduced ? 0 : 620);   // primero se ve GRACIAS (después de su "pop")
+    setTimeout(yaCargo, 2500);   // por si la imagen tarda demasiado en cargar
+  }
+
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const email = form.email;
@@ -154,7 +197,9 @@
       if (!res.ok) throw 0;
       form.reset();
       window.bcPhone && window.bcPhone.reset();
-      msg.textContent = t('done');
+      msg.textContent = '';
+      close($('#win-mail'));
+      mostrarGracias();
     } catch {
       msg.textContent = t('failed');
     }

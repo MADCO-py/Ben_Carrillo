@@ -23,6 +23,7 @@ COPY assets ./assets
 COPY content ./content
 COPY shop ./shop
 COPY wikipedia ./wikipedia
+COPY privacidad ./privacidad
 COPY --from=admin-build /app/admin-panel/dist ./admin-panel/dist
 
 WORKDIR /app/backend
