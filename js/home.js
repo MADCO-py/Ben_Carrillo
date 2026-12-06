@@ -714,7 +714,7 @@
     const sleeve = $('.sleeve', musicTile);
     const r = sleeve.getBoundingClientRect();
     const src = sleeve.currentSrc || sleeve.src;
-    const s = r.width, h = s / 2;
+    const s = r.width, sh = r.height, h = s / 2, hh = sh / 2;   // ancho y alto (la bocina no es cuadrada)
 
     // la rampa: la parte de arriba de las letras, inclinada como la palabra
     const label = $('.tile__label', musicTile);
@@ -736,13 +736,13 @@
     img.src = src; img.alt = ''; img.className = 'falling';
     const startX = sg > 0 ? -s * .8 : -s * .2;      // cae casi en la orilla…
     const endX = sg > 0 ? -s * .46 : -s * .54;      // …y se resbala poquito hasta que el peso queda afuera
-    Object.assign(img.style, { left: startX + 'px', top: -s + 'px', width: s + 'px', height: s + 'px' });
+    Object.assign(img.style, { left: startX + 'px', top: -sh + 'px', width: s + 'px', height: sh + 'px' });
     pivot.appendChild(img);
     document.body.appendChild(pivot);
     musicTile.classList.add('gone');
 
     const play = (el, kf, o) => el.animate(kf, { fill: 'forwards', ...o }).finished;
-    const dx = r.left - (E.x + startX), dy = r.top - (E.y - s);
+    const dx = r.left - (E.x + startX), dy = r.top - (E.y - sh);
     const fallTime = d => 22 * Math.sqrt(Math.max(d, 1));   // caída con gravedad: el tiempo crece con la raíz de la distancia
 
     // 1) cae (gravedad) y se asienta en la inclinación al tocar las letras
@@ -759,7 +759,7 @@
     await play(pivot, [{ transform: `rotate(${tilt}deg)` }, { transform: `rotate(${tilt + 62 * sg}deg)` }], { duration: 280, easing: 'cubic-bezier(.5,0,1,1)' });
 
     // 4) caída libre hasta el suelo, girando lo justo
-    const floorDrop = innerHeight - E.y - h * .55;
+    const floorDrop = innerHeight - E.y - Math.min(h, hh) * .55;
     const fallMs = Math.max(260, fallTime(floorDrop));
     const end = tilt + 77 * sg, N = 10, frames = [];
     for (let i = 0; i <= N; i++) {
@@ -769,15 +769,15 @@
     await play(pivot, frames, { duration: fallMs, easing: 'linear' });
 
     // centro de la portada al tocar el suelo → se quiebra ahí
-    const a = end * Math.PI / 180, lx = endX + h, ly = -h;
+    const a = end * Math.PI / 180, lx = endX + h, ly = -hh;
     const cx = E.x + 28 * sg + lx * Math.cos(a) - ly * Math.sin(a);
     const cy = E.y + floorDrop + lx * Math.sin(a) + ly * Math.cos(a);
     pivot.remove();
-    shatter(src, cx - h, Math.min(cy, innerHeight - h) - h, s, end % 360);
+    shatter(src, cx - h, Math.min(cy, innerHeight - Math.min(h, hh)) - hh, s, end % 360, sh);
     setTimeout(() => open(winMusic), 900);
   });
 
-  function shatter(src, x, y, size, tilt) {
+  function shatter(src, x, y, size, tilt, sizeH = size) {
     // se raja en pedazos que se separan un poco sobre el suelo, se quedan un rato y desaparecen
     const cx = 35 + Math.random() * 30, cy = 55 + Math.random() * 30;
     const edge = [[0,0],[30,0],[65,0],[100,0],[100,35],[100,70],[100,100],[60,100],[25,100],[0,100],[0,60],[0,25]]
@@ -787,7 +787,7 @@
       const d = document.createElement('div');
       d.className = 'shard';
       Object.assign(d.style, {
-        left: x + 'px', top: y + 'px', width: size + 'px', height: size + 'px',
+        left: x + 'px', top: y + 'px', width: size + 'px', height: sizeH + 'px', backgroundSize: '100% 100%',
         backgroundImage: `url("${src}")`,
         clipPath: `polygon(${cx}% ${cy}%, ${p[0]}% ${p[1]}%, ${q[0]}% ${q[1]}%)`
       });
