@@ -111,6 +111,14 @@ a { color: inherit; }
 .slide-wrap.persp { perspective: 1800px; }
 .slide.ghost { pointer-events: none; backface-visibility: hidden; }
 .slide-wrap.persp .slide { backface-visibility: hidden; }
+.slide-wrap.tr { overflow: hidden; }
+.slide-wrap.tr .slide { position: relative; }
+.slide-wrap .slide.ghost { position: absolute; }
+/* Panal y Brillo: figuras de color que tapan y destapan */
+.tr-fx { position: absolute; z-index: 3; overflow: hidden; pointer-events: none; }
+.tr-tile { position: absolute; display: block; will-change: transform; }
+.tr-hex { clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+.tr-pent { clip-path: polygon(50% 0, 100% 38%, 81% 100%, 19% 100%, 0 38%); }
 
 /* clasificador de diapositivas (todas a la vista, como la grilla de una tienda) */
 .sorter { flex: 1; overflow: auto; padding: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px; }

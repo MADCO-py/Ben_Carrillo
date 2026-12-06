@@ -11,8 +11,8 @@
   <link rel="icon" href="assets/images/marca/icono-64.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="assets/images/marca/icono-180.png">
   <link rel="stylesheet" href="css/home.css?v=18">
-  <script src="js/i18n.js?v=3" defer></script>
-  <script src="js/home.js?v=19" defer></script>
+  <script src="js/i18n.js?v=4" defer></script>
+  <script src="js/home.js?v=18" defer></script>
 </head>
 <body>
 
@@ -21,7 +21,7 @@
     <button class="lang-btn" type="button" data-open="win-lang">🌐 <span id="lang-current">English</span> ▾</button>
 
     <h1 class="name">
-      <a href="wikipedia/" target="_blank" rel="noopener" title="Ben Carrillo — Mikipedia">BEN CARRILLO</a>
+      <a href="wikipedia/" target="_blank" rel="noopener" title="Ben Carrillo — Mikipedia"><img class="name__logo" src="assets/images/home/ben-carrillo-letras.webp" alt="BEN CARRILLO" width="1716" height="394"></a>
     </h1>
 
     <!-- REPRODUCTOR DEMO: la canción se cambia en content/demo.json -->
@@ -40,7 +40,7 @@
 
     <nav class="grid" aria-label="Menu">
       <a class="tile tile--merch" href="shop/">
-        <span class="tile__img"><img src="assets/images/stickers/bolsa-ben.png" alt="" width="253" height="400"></span>
+        <span class="tile__img"><img src="assets/images/home/merch.webp" alt="" width="370" height="270"></span>
         <span class="tile__label" data-t="merch">MERCH</span>
       </a>
 
@@ -54,31 +54,23 @@
       </button>
 
       <button class="tile tile--mail" type="button" data-open="win-mail">
-        <span class="tile__img"><img src="assets/images/cuaderno/mailing.webp" alt=""></span>
+        <span class="tile__img"><img src="assets/images/home/mailing.gif" alt="" width="250" height="142"></span>
         <span class="tile__label" data-t="mailing">MAILING LIST</span>
       </button>
 
       <!-- TOUR: la palabra lleva a Bandsintown; el bus es un juguete (3 clics = CHACARA, 5 = se va) -->
       <div class="tile tile--tour">
-        <button class="tile__img bus" type="button" aria-label="Bus"><img src="assets/images/stickers/bus-ben.png" alt="" width="389" height="229"></button>
+        <button class="tile__img bus" type="button" aria-label="Bus"><img src="assets/images/home/tour-bus.webp" alt="" width="935" height="548"></button>
         <a class="tile__label" href="https://www.bandsintown.com/a/11509290-ben-carrillo" target="_blank" rel="noopener" data-t="tour">TOUR</a>
       </div>
     </nav>
   </main>
 
-  <!-- CINTA DE ABAJO -->
-  <div class="ticker ticker--bottom" aria-hidden="true">
-    <div class="ticker__track ticker__track--reverse">
-      <span>BEN CARRILLO ✦ LOS ANGELES ✦ GUATEMALA ✦ SIMÓN ✦ AHUEVIX ✦ MALTIOX MIS BADDIEZ ✦&nbsp;</span>
-      <span>BEN CARRILLO ✦ LOS ANGELES ✦ GUATEMALA ✦ SIMÓN ✦ AHUEVIX ✦ MALTIOX MIS BADDIEZ ✦&nbsp;</span>
-    </div>
-  </div>
-
   <footer class="foot">
     © <span id="year">2026</span> Ben Carrillo · <a href="https://www.instagram.com/bencarrillo/" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.tiktok.com/@bencarrillo" target="_blank" rel="noopener">TikTok</a> · <a href="https://www.youtube.com/channel/UCPkvHyXctZefIVJWj_UEEdA" target="_blank" rel="noopener">YouTube</a>
   </footer>
 
-  <!-- VENTANA: MUSIC -->
+  <!-- VENTANA: MUSIC — perfiles de Ben en cada plataforma (los mismos de ffm.to/ben-carrillo) -->
   <section class="win" id="win-music" role="dialog" aria-labelledby="win-music-t" hidden>
     <header class="win__bar">
       <button class="win__close" type="button" aria-label="Close"></button>
@@ -87,13 +79,15 @@
     <div class="win__body">
       <div class="music">
         <img class="music__cover" src="assets/images/albumes/hijo-de-jah.jpg" alt="Hijo de Jah" width="640" height="640">
-        <p class="music__name">Ben Carrillo — Hijo de Jah</p>
+        <p class="music__name">Ben Carrillo</p>
         <ul class="links">
-          <li><a href="https://open.spotify.com/album/4cZEH6dICswIFdf8R4yzSv" target="_blank" rel="noopener"><span data-t="play">Play</span><b>Spotify</b></a></li>
-          <li><a href="https://music.apple.com/gt/album/hijo-de-jah/6780378263" target="_blank" rel="noopener"><span data-t="play">Play</span><b>Apple Music</b></a></li>
-          <li><a href="https://www.youtube.com/playlist?list=OLAK5uy_kDFJV_hEn6uRkCmP3MOqVwTn0rordH8tw" target="_blank" rel="noopener"><span data-t="play">Play</span><b>YouTube</b></a></li>
-          <li><a href="https://tidal.com/album/536486563" target="_blank" rel="noopener"><span data-t="play">Play</span><b>TIDAL</b></a></li>
-          <li><a href="https://music.amazon.com/albums/B0H5BRV857" target="_blank" rel="noopener"><span data-t="play">Play</span><b>Amazon Music</b></a></li>
+          <li><a href="https://open.spotify.com/artist/2LaHOt5YZlFAhZ22KDI5fS" target="_blank" rel="noopener"><span data-t="play">Play</span><b>Spotify</b></a></li>
+          <li><a href="https://music.apple.com/us/artist/ben-carrillo/937857992" target="_blank" rel="noopener"><span data-t="play">Play</span><b>Apple Music</b></a></li>
+          <li><a href="https://music.youtube.com/channel/UCCxPqJwa9kGoStS3URhNN1w" target="_blank" rel="noopener"><span data-t="play">Play</span><b>YouTube Music</b></a></li>
+          <li><a href="https://www.youtube.com/@BenCarrilloOfficial" target="_blank" rel="noopener"><span data-t="play">Play</span><b>YouTube</b></a></li>
+          <li><a href="https://tidal.com/artist/6243929" target="_blank" rel="noopener"><span data-t="play">Play</span><b>TIDAL</b></a></li>
+          <li><a href="https://www.deezer.com/artist/7046861" target="_blank" rel="noopener"><span data-t="play">Play</span><b>Deezer</b></a></li>
+          <li><a href="https://music.amazon.com/artists/B00PAR0PLW" target="_blank" rel="noopener"><span data-t="play">Play</span><b>Amazon Music</b></a></li>
         </ul>
       </div>
     </div>

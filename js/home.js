@@ -572,8 +572,52 @@
           html.classList.add('rebuilt');
           resetBtn.hidden = false;
           busy = false;
+          rearrangeHint = document.createElement('p');
+          rearrangeHint.className = 'rearrange-hint';
+          rearrangeHint.dataset.t = 'rearrange';
+          rearrangeHint.textContent = window.i18n ? i18n.t('rearrange') : 'put it back yourself';
+          document.body.appendChild(rearrangeHint);
         }, 3600);
       }
+    }
+
+    let rearrangeHint = null;
+
+    /* BEN CARRILLO nunca queda bien puesto: al soltarlo, la B se vuelve un clavo; el letrero se ladea poquito,
+       se suelta y cae como palo, balanceándose de un lado a otro hasta quedar colgando de la B */
+    let swingStop = null;
+    function swing(el, s) {
+      if (reduced) return;
+      const a = $('a', el), txt = a && a.firstChild;
+      if (!txt || txt.nodeType !== 3) return;
+      const range = document.createRange();
+      range.setStart(txt, 0); range.setEnd(txt, 1);
+      const rb = range.getBoundingClientRect(), re = el.getBoundingClientRect();
+      el.style.transformOrigin = `${rb.left + rb.width / 2 - re.left}px ${rb.top + rb.height / 2 - re.top}px`;
+      const word = a.getBoundingClientRect().right - rb.left;              // largo del "palo"
+      const K = Math.min(9, 3 * 2600 / (2 * Math.max(word, 120)));         // qué tan rápido cae (más largo = más lento)
+      const DAMP = .75;
+      let th = 0, w = 0, t0 = performance.now(), last = t0, raf;
+      const tick = now => {
+        const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+        const age = now - t0;
+        if (age < 900) {                                                   // cruje: tiembla un poquito antes de soltarse
+          th = Math.sin(age / 900 * Math.PI * 3) * 2.5 * (age / 900) + age / 900 * 4;
+          w = age > 850 ? .4 : 0;
+        } else {
+          for (let k = 0; k < 4; k++) {
+            const h = dt / 4, rad = th * Math.PI / 180;
+            w += (K * Math.cos(rad) - DAMP * w) * h;
+            th += w * 180 / Math.PI * h;
+          }
+        }
+        s.rot = th;
+        setT(el, s);
+        if (age > 900 && Math.abs(w) < .02 && Math.abs(th - 90) < .4) { s.rot = 90; setT(el, s); swingStop = null; return; }
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+      swingStop = () => { cancelAnimationFrame(raf); swingStop = null; };
     }
 
     // arrastrar y pegar cada pieza donde uno quiera
@@ -582,6 +626,7 @@
       if (!html.classList.contains('rebuilt')) return;
       const el = e.target.closest('.loose');
       if (!el || e.target.closest('#discord')) return;
+      if (swingStop && el.classList.contains('name')) swingStop();
       const s = loose.get(el);
       held = { el, s, sx: e.clientX, sy: e.clientY, dx0: s.dx, dy0: s.dy, moved: false, id: e.pointerId };
     });
@@ -594,6 +639,7 @@
         held.el.classList.add('held');
         held.el.style.zIndex = 200;
         held.s.rot = 0;
+        held.el.style.transformOrigin = '';
       }
       e.preventDefault();
       held.s.dx = held.dx0 + mx; held.s.dy = held.dy0 + my;
@@ -606,6 +652,7 @@
         held.el.style.zIndex = 40 + Math.floor(Math.random() * 20);
         swallowClick = true;           // soltar no cuenta como clic (no abre links)
         setTimeout(() => { swallowClick = false; }, 0);
+        if (held.el.classList.contains('name')) swing(held.el, held.s);
       }
       held = null;
     };
@@ -617,9 +664,11 @@
     // botón de restablecer: todo vuelve a su lugar
     resetBtn.addEventListener('click', () => {
       if (mobileRestore) { mobileRestore(); return; }
+      if (swingStop) swingStop();
+      if (rearrangeHint) { rearrangeHint.remove(); rearrangeHint = null; }
       loose.forEach((s, el) => {
         el.animate([{ transform: el.style.transform }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)' });
-        el.style.transform = ''; el.style.zIndex = '';
+        el.style.transform = ''; el.style.zIndex = ''; el.style.transformOrigin = '';
         el.classList.remove('loose', 'held');
       });
       loose.clear();
@@ -766,19 +815,25 @@
     }
   }).observe(winMusic, { attributes: true, attributeFilter: ['hidden'] });
 
-  /* ---------- TOUR: el bus ---------- */
+  /* ---------- TOUR: un clic en el bus o en TOUR → sale "CHACARA CHACARA" y después se va a la página de la gira ---------- */
   const bus = $('.bus');
-  const busImg = $('img', bus);
-  let honks = 0, honkTimer, busy = false;
-  bus.addEventListener('click', () => {
-    if (busy) return;
-    clearTimeout(honkTimer);
-    honks++;
-    honkTimer = setTimeout(() => { honks = 0; }, 1500);
-    busImg.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-6px) rotate(-2deg)' }, { transform: 'translateY(0)' }], { duration: 160 });
-    if (honks === 3) chacara();
-    if (honks >= 5) { honks = 0; drive(); }
-  });
+  const tourLink = $('.tile--tour .tile__label');
+  let leaving = false;
+  const goTour = e => {
+    // ctrl/cmd/clic del medio en el link: que abra en otra pestaña como siempre
+    if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) return;
+    if (e) e.preventDefault();
+    if (leaving) return;
+    leaving = true;
+    const url = tourLink.href;
+    if (reduced) { location.href = url; return; }
+    $('img', bus).animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-6px) rotate(-2deg)' }, { transform: 'translateY(0)' }], { duration: 160 });
+    chacara();
+    setTimeout(() => { location.href = url; leaving = false; }, 1700);
+  };
+  bus.addEventListener('click', goTour);
+  tourLink.addEventListener('click', goTour);
+  addEventListener('pageshow', () => { leaving = false; });   // al regresar con "atrás" vuelve a funcionar
 
   function chacara() {
     const w = document.createElement('div');
@@ -798,39 +853,6 @@
     ], { duration: 1800, easing: 'steps(12)' }).onfinish = () => w.remove();
   }
 
-  function drive() {
-    if (reduced) { chacara(); return; }
-    busy = true;
-    bus.classList.add('driving');
-    const r = busImg.getBoundingClientRect();
-    const away = -(r.right + 40);                                      // sale por la izquierda: hacia donde ve el frente
-    const out = busImg.animate([
-      { transform: 'translateX(0)' },
-      { transform: 'translateX(14px) rotate(-1deg)', offset: .12 },   // agarra impulso
-      { transform: `translateX(${away}px) rotate(1deg)` }
-    ], { duration: 1500, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' });
-    out.onfinish = () => {
-      setTimeout(() => {
-        const sky = -(r.top + r.height + 40);
-        // regresa cayendo del cielo y rebota en el suelo
-        busImg.animate([
-          { transform: `translateY(${sky}px) rotate(-12deg)` },
-          { transform: 'translateY(0) rotate(4deg)', offset: .55 },
-          { transform: 'translateY(-38px) rotate(-3deg)', offset: .7 },
-          { transform: 'translateY(0) rotate(1deg)', offset: .82 },
-          { transform: 'translateY(-10px) rotate(0)', offset: .9 },
-          { transform: 'translateY(0) rotate(0)' }
-        ], { duration: 1300, easing: 'cubic-bezier(.4,0,.8,.6)' }).onfinish = () => {
-          bus.classList.remove('driving');
-          // el golpe al caer sacude toda la página
-          document.body.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-6px,4px)' }, { transform: 'translate(5px,-3px)' }, { transform: 'translate(-2px,2px)' }, { transform: 'translate(0,0)' }], { duration: 300, easing: 'steps(4)' });
-          busy = false;
-        };
-        out.cancel();
-      }, 900);
-    };
-  }
-
   /* ---------- animaciones random: PowerPoint mal hecho ---------- */
   if (!reduced) {
     const name = $('.name a');
@@ -842,7 +864,6 @@
       () => replay(name, 'glitch'),                                          // glitch de colores
       () => replay(pick(labels), 'ppt-fly', 800),                             // "Desplazar hacia dentro"
       () => { const l = pick(labels); l.classList.add(pick(['ppt-font', 'ppt-times'])); setTimeout(() => l.classList.remove('ppt-font', 'ppt-times'), 1600); }, // fuente que no cuadra
-      () => { name.classList.add('wordart-mode'); setTimeout(() => name.classList.remove('wordart-mode'), 1500); },             // WordArt
       () => {                                                                 // una palabra se cambia a un idioma raro
         if (!window.i18n) return;
         const l = pick(labels); const k = l.dataset.t; if (!k) return;

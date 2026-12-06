@@ -53,6 +53,14 @@ img { display: block; max-width: 100%; height: auto; }
 }
 .name a { color: var(--blue); text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .1em; text-decoration-color: #333; }
 .name a:hover { color: var(--red); }
+.name__logo { display: block; width: clamp(260px, 50vw, 760px); height: auto; }
+.name a:has(.name__logo) { text-decoration: none; }
+.name a.glitch .name__logo { animation: glitch-img .45s steps(2) 1; }
+@keyframes glitch-img {
+  25% { transform: translate(-4px, 1px); filter: drop-shadow(4px 0 0 #ef0000); }
+  50% { transform: translate(4px, -1px); filter: drop-shadow(-4px 0 0 #00c853); }
+  75% { transform: translate(-1px, 0); filter: drop-shadow(3px 0 0 #1a1aff); }
+}
 .name a.glitch { animation: glitch .45s steps(2) 1; }
 @keyframes glitch {
   0% { transform: translate(0); text-shadow: none; }
@@ -112,7 +120,6 @@ img { display: block; max-width: 100%; height: auto; }
 .tile--music .tile__label { display: inline-block; transform: rotate(15deg); transform-origin: 50% 50%; }
 .record { position: absolute; top: 8%; bottom: 8%; left: 50%; aspect-ratio: 1; transform: translateX(-50%); }
 .tile--music .tile__img img.sleeve { position: absolute; inset: 0; max-width: none; max-height: none; width: 100%; height: 100%; box-shadow: 4px 4px 0 #000; }
-.tile--mail .tile__img img { transform: scale(1.5); }
 
 /* La pieza que gira: la portada gira lento, de vez en cuando da una vuelta rápida */
 /* el bus */
@@ -194,7 +201,7 @@ html.upside body { transform: rotate(180deg); }
 [dir="rtl"].tile__label, .tile__label[dir="rtl"] { font-family: Tahoma, Arial, sans-serif; }
 
 /* ---------- pie ---------- */
-.foot { text-align: center; font-size: 12px; color: #999; padding: 10px 12px 16px; }
+.foot { margin-top: auto; text-align: center; font-size: 12px; color: #999; padding: 10px 12px 16px; }
 .foot a { color: #999; }
 
 /* ---------- ventanas estilo Mac clásico ---------- */
@@ -306,7 +313,8 @@ html.rebuilt .loose * { -webkit-user-drag: none; }
 /* ---------- celular ---------- */
 @media (max-width: 760px) {
   .grid { grid-template-columns: 1fr 1fr; row-gap: 34px; }
-  .name { margin-top: 34px; font-size: min(44px, 12vw); white-space: nowrap; }
+  .name { margin-top: 34px; }
+  .name__logo { width: min(92vw, 420px); }
   .form input { font-size: 16px; }   /* iPhone no hace zoom al tocar el campo */
   .tile--music .tile__label { transform: rotate(-15deg); }   /* en celular se resbala hacia el centro */
   .tile__label { font-size: clamp(28px, 9vw, 44px); }
@@ -334,3 +342,10 @@ html.rebuilt .loose * { -webkit-user-drag: none; }
   .win__close { width: 24px; height: 24px; top: 2px; left: 6px; font-size: 15px; }
   .win__title { line-height: 29px; }
 }
+
+/* ---------- después de explotar en compu: mensaje en blanco ---------- */
+.rearrange-hint { position: fixed; left: 50%; top: 18px; z-index: 250; margin: 0; transform: translateX(-50%);
+  padding: 6px 14px; background: #fff; border: 1px solid #000; box-shadow: 2px 2px 0 #000;
+  font: 700 13px Geneva, Verdana, sans-serif; letter-spacing: .04em; pointer-events: none;
+  animation: rearrange-in .5s steps(4) both; }
+@keyframes rearrange-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }

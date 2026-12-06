@@ -128,52 +128,306 @@
     thumbsEl.children[current]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
-  /* ---------- transiciones de PowerPoint (las más feas): la primera siempre es el cubo ---------- */
-  const KINDS = ['cube', 'fall', 'checker', 'blinds', 'newsflash', 'cube'];
-  let firstTransition = true, running = null;
+  /* ---------- transiciones de PowerPoint: muchas, todas al azar (nunca la misma dos veces seguidas).
+                dir = 1 cuando se avanza, -1 cuando se regresa: las que tienen dirección se voltean solas.
+                Reglas para que no se encimen: la slide vieja es una copia ("ghost") encima o debajo de la nueva
+                con z-index fijo, y al terminar todo se borra. ---------- */
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const mk = (img, size = '100% 100%') => ({ maskImage: img, WebkitMaskImage: img, maskSize: size, WebkitMaskSize: size, maskRepeat: 'repeat', WebkitMaskRepeat: 'repeat' });
+  const ON = '#000', OFF = '#0000';
+  // pedazos de la slide vieja (para Fractura, Triturar, Peine, Cortinas, Puertas)
+  const piece = (c, clip) => { const p = c.old.cloneNode(true); p.style.clipPath = clip; c.wrap.appendChild(p); c.extra.push(p); return p; };
+  // máscara que se va llenando al azar (Barras aleatorias, Disolver)
+  function randomMaskFrames(cols, rows, frames) {
+    const cv = document.createElement('canvas'); cv.width = cols; cv.height = rows;
+    const g = cv.getContext('2d');
+    const thr = Array.from({ length: cols * rows }, () => Math.random());
+    const out = [];
+    for (let f = 1; f <= frames; f++) {
+      g.clearRect(0, 0, cols, rows); g.fillStyle = '#000';
+      thr.forEach((t, i) => { if (t < f / frames) g.fillRect(i % cols, Math.floor(i / cols), 1, 1); });
+      out.push(mk(`url(${cv.toDataURL()})`));
+    }
+    out[out.length - 1] = mk(`linear-gradient(${ON},${ON})`);
+    return out;
+  }
+  // panal / brillo: muchas figuras de color tapan la slide vieja y al quitarse ya está la nueva
+  function tiles(c, shape) {
+    const fx = document.createElement('div');
+    fx.className = 'tr-fx';
+    Object.assign(fx.style, { left: c.old.style.left, top: c.old.style.top, width: c.w + 'px', height: c.h + 'px' });
+    c.wrap.appendChild(fx); c.extra.push(fx);
+    const size = c.w / 8, rowH = size * .78, cols = Math.ceil(c.w / size) + 2, rows = Math.ceil(c.h / rowH) + 2;
+    const colors = ['#d35230', '#c43e1c', '#e8693f', '#b7472a', '#f08b5c', '#a3341a'];
+    const cx = c.dir > 0 ? c.w * rnd(.3, .7) : c.w * rnd(.3, .7), cy = c.h * rnd(.3, .7);
+    const far = Math.hypot(c.w, c.h);
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+      const t = document.createElement('i');
+      t.className = 'tr-tile tr-' + shape;
+      const x = (k - 1) * size + (r % 2 ? size / 2 : 0), y = (r - 1) * rowH;
+      Object.assign(t.style, { left: x + 'px', top: y + 'px', width: size * 1.06 + 'px', height: size * 1.06 + 'px', background: colors[(r * 7 + k * 3) % colors.length] });
+      fx.appendChild(t);
+      const d = Math.hypot(x + size / 2 - cx, y + size / 2 - cy) / far;
+      const spin = shape === 'pent' ? rnd(-120, 120) : 0;
+      c.go(t, [
+        { transform: `scale(0) rotate(${spin}deg)`, opacity: 0 },
+        { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: .42 },
+        { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: .55 },
+        { transform: `scale(0) rotate(${-spin}deg)`, opacity: 0 }
+      ], { duration: 1500, delay: d * 500, easing: 'ease-in-out' });
+    }
+    c.go(c.old, [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0, offset: .51 }, { opacity: 0 }], { duration: 2000 });
+  }
+  // quita la vieja en tiras (Triturar / Peine)
+  function strips(c, n, vertical, move) {
+    c.old.style.opacity = '0';
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 100, b = 100 - (i + 1) / n * 100;
+      const p = piece(c, vertical ? `inset(0 ${b}% 0 ${a}%)` : `inset(${a}% 0 ${b}% 0)`);
+      move(p, i);
+    }
+  }
+
+  const FX = {
+    fade: c => { c.top('new'); c.go(c.neu, [{ opacity: 0 }, { opacity: 1 }], { duration: 800 }); },
+    push: c => {
+      c.go(c.old, [{ transform: 'none' }, { transform: `translateX(${-100 * c.dir}%)` }], { duration: 800, easing: 'cubic-bezier(.6,0,.2,1)' });
+      c.go(c.neu, [{ transform: `translateX(${100 * c.dir}%)` }, { transform: 'none' }], { duration: 800, easing: 'cubic-bezier(.6,0,.2,1)' });
+    },
+    pan: c => {
+      c.go(c.old, [{ transform: 'none' }, { transform: `translateY(${-100 * c.dir}%)` }], { duration: 900, easing: 'cubic-bezier(.6,0,.2,1)' });
+      c.go(c.neu, [{ transform: `translateY(${100 * c.dir}%)` }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.6,0,.2,1)' });
+    },
+    wipe: c => { c.top('new'); c.go(c.neu, [{ clipPath: c.dir > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 800, easing: 'ease-in-out' }); },
+    split: c => {
+      c.top('new');
+      const from = Math.random() < .5 ? 'inset(0 50% 0 50%)' : 'inset(50% 0 50% 0)';
+      c.go(c.neu, [{ clipPath: from }, { clipPath: 'inset(0 0 0 0)' }], { duration: 800, easing: 'ease-out' });
+    },
+    reveal: c => { c.top('old'); c.go(c.old, [{ transform: 'none', opacity: 1 }, { transform: `translateX(${-40 * c.dir}%)`, opacity: 0 }], { duration: 900, easing: 'ease-in' }); },
+    cover: c => { c.top('new'); c.go(c.neu, [{ transform: `translateX(${100 * c.dir}%)` }, { transform: 'none' }], { duration: 800, easing: 'cubic-bezier(.2,.8,.2,1)' }); },
+    uncover: c => { c.top('old'); c.go(c.old, [{ transform: 'none' }, { transform: `translateY(${100 * c.dir}%)` }], { duration: 800, easing: 'cubic-bezier(.6,0,.8,.4)' }); },
+    cutBlack: c => {
+      c.top('new');
+      c.go(c.old, [{ filter: 'brightness(1)' }, { filter: 'brightness(0)', offset: .45 }, { filter: 'brightness(0)' }], { duration: 1100 });
+      c.go(c.neu, [{ opacity: 0, filter: 'brightness(0)' }, { opacity: 0, filter: 'brightness(0)', offset: .5 }, { opacity: 1, filter: 'brightness(0)', offset: .51 }, { opacity: 1, filter: 'brightness(1)' }], { duration: 1100 });
+    },
+    flash: c => { c.top('new'); c.go(c.neu, [{ opacity: 0, filter: 'brightness(5)' }, { opacity: 1, filter: 'brightness(5)', offset: .3 }, { opacity: 1, filter: 'brightness(1)' }], { duration: 900 }); },
+    randomBars: c => {
+      c.top('new');
+      const vertical = Math.random() < .5;
+      c.go(c.neu, randomMaskFrames(vertical ? 60 : 1, vertical ? 1 : 45, 12), { duration: 900, easing: 'linear' });
+    },
+    dissolve: c => { c.top('new'); c.go(c.neu, randomMaskFrames(48, 36, 14), { duration: 1100, easing: 'linear' }); },
+    checker: c => {
+      c.top('new');
+      const sz = '12.5% 16.66%';
+      c.go(c.neu, [
+        mk(`conic-gradient(${OFF} 0 100%)`, sz),
+        mk(`conic-gradient(${ON} 25%, ${OFF} 0 50%, ${ON} 0 75%, ${OFF} 0)`, sz),
+        mk(`conic-gradient(${ON} 50%, ${OFF} 0 75%, ${ON} 0)`, sz),
+        mk(`conic-gradient(${ON} 75%, ${OFF} 0)`, sz),
+        mk(`conic-gradient(${ON} 0 100%)`, sz)
+      ], { duration: 900, easing: 'linear' });
+    },
+    blinds: c => {
+      c.top('new');
+      const vertical = Math.random() < .5, sz = vertical ? '12.5% 100%' : '100% 12.5%', side = vertical ? (c.dir > 0 ? 'to right' : 'to left') : 'to bottom';
+      c.go(c.neu, [0, 15, 30, 45, 60, 75, 90, 100].map(p => mk(`linear-gradient(${side}, ${ON} ${p}%, ${OFF} 0)`, sz)), { duration: 800, easing: 'linear' });
+    },
+    clock: c => {
+      c.top('new');
+      const k = [];
+      for (let i = 0; i <= 24; i++) { const d = i * 15; k.push(mk(c.dir > 0 ? `conic-gradient(${ON} ${d}deg, ${OFF} 0)` : `conic-gradient(from ${-d}deg, ${ON} ${d}deg, ${OFF} 0)`)); }
+      c.go(c.neu, k, { duration: 1000, easing: 'linear' });
+    },
+    circle: c => { c.top('new'); c.go(c.neu, [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }], { duration: 900, easing: 'ease-in' }); },
+    diamond: c => { c.top('new'); c.go(c.neu, [{ clipPath: 'polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%)' }, { clipPath: 'polygon(50% -50%, 150% 50%, 50% 150%, -50% 50%)' }], { duration: 900, easing: 'ease-in' }); },
+    plus: c => {
+      c.top('new');
+      const p = (a, l) => `polygon(${50 - a}% ${50 - l}%, ${50 + a}% ${50 - l}%, ${50 + a}% ${50 - a}%, ${50 + l}% ${50 - a}%, ${50 + l}% ${50 + a}%, ${50 + a}% ${50 + a}%, ${50 + a}% ${50 + l}%, ${50 - a}% ${50 + l}%, ${50 - a}% ${50 + a}%, ${50 - l}% ${50 + a}%, ${50 - l}% ${50 - a}%, ${50 - a}% ${50 - a}%)`;
+      c.go(c.neu, [{ clipPath: p(0, 0) }, { clipPath: p(12, 80), offset: .45 }, { clipPath: p(80, 130) }], { duration: 1000, easing: 'ease-in' });
+    },
+    ripple: c => {
+      c.top('new');
+      const at = `${c.dir > 0 ? rnd(55, 95) : rnd(5, 45)}% ${rnd(20, 80)}%`;
+      c.go(c.neu, [{ clipPath: `circle(0% at ${at})`, transform: 'scale(1.08)' }, { clipPath: `circle(150% at ${at})`, transform: 'scale(1)' }], { duration: 1200, easing: 'cubic-bezier(.3,.6,.3,1)' });
+      c.go(c.old, [{ transform: 'scale(1)' }, { transform: 'scale(.94)' }], { duration: 1200 });
+    },
+    zoom: c => {
+      c.top('new');
+      c.go(c.old, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 900, easing: 'ease-in' });
+      c.go(c.neu, [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 900, easing: 'ease-out' });
+    },
+    flyThrough: c => {
+      c.top('old');
+      c.go(c.old, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.6)', opacity: 0 }], { duration: 900, easing: 'ease-in' });
+      c.go(c.neu, [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(.3)', opacity: 0, offset: .3 }, { transform: 'scale(1)', opacity: 1 }], { duration: 1100, easing: 'ease-out' });
+    },
+    newsflash: c => { c.top('new'); c.go(c.neu, [{ transform: 'scale(.02) rotate(-720deg)' }, { transform: 'scale(1) rotate(0deg)' }], { duration: 1000, easing: 'ease-out' }); },
+    vortex: c => {
+      c.top('old');
+      c.go(c.old, [{ transform: 'none', filter: 'blur(0)', opacity: 1 }, { transform: `rotate(${540 * c.dir}deg) scale(0)`, filter: 'blur(8px)', opacity: 0 }], { duration: 1200, easing: 'ease-in' });
+      c.go(c.neu, [{ opacity: 0, transform: `scale(1.3) rotate(${-30 * c.dir}deg)` }, { opacity: 0, offset: .45, transform: `scale(1.3) rotate(${-30 * c.dir}deg)` }, { opacity: 1, transform: 'none' }], { duration: 1300, easing: 'ease-out' });
+    },
+    wind: c => {
+      c.top('old');
+      c.go(c.old, [{ transform: 'none', opacity: 1, filter: 'blur(0)' }, { transform: `translateX(${-120 * c.dir}%) skewX(${25 * c.dir}deg) rotate(${-8 * c.dir}deg)`, opacity: 0, filter: 'blur(6px)' }], { duration: 1000, easing: 'ease-in' });
+      c.go(c.neu, [{ opacity: 0, transform: `translateX(${12 * c.dir}%)` }, { opacity: 0, offset: .3, transform: `translateX(${12 * c.dir}%)` }, { opacity: 1, transform: 'none' }], { duration: 1100, easing: 'ease-out' });
+    },
+    airplane: c => {
+      c.top('old');
+      c.go(c.old, [{ transform: 'none' }, { transform: 'scale(.6, .25) rotate(-8deg)', offset: .35 }, { transform: `translate(${140 * c.dir}%, -170%) scale(.2, .08) rotate(${-25 * c.dir}deg)` }], { duration: 1300, easing: 'ease-in' });
+    },
+    crush: c => {
+      c.top('old');
+      c.go(c.old, [
+        { transform: 'none', clipPath: 'polygon(0 0, 50% 0, 100% 0, 100% 50%, 100% 100%, 50% 100%, 0 100%, 0 50%)', filter: 'none' },
+        { transform: 'scale(.6) rotate(6deg)', clipPath: 'polygon(10% 12%, 48% 22%, 88% 6%, 76% 50%, 92% 90%, 52% 78%, 8% 94%, 24% 48%)', filter: 'contrast(1.3) brightness(.85)', offset: .45 },
+        { transform: 'translateY(170%) scale(.15) rotate(50deg)', clipPath: 'polygon(30% 30%, 50% 36%, 70% 28%, 64% 50%, 72% 70%, 50% 62%, 28% 72%, 36% 50%)', filter: 'contrast(1.3) brightness(.7)' }
+      ], { duration: 1300, easing: 'ease-in' });
+    },
+    drape: c => {
+      c.top('old');
+      c.old.style.transformOrigin = '50% 100%';
+      c.go(c.old, [{ transform: 'none', filter: 'none' }, { transform: 'scaleY(.6) skewX(-8deg)', filter: 'brightness(.8)', offset: .4 }, { transform: 'scaleY(0) skewX(10deg)', filter: 'brightness(.5)' }], { duration: 1100, easing: 'ease-in' });
+    },
+    fall: c => {
+      c.persp(); c.top('old');
+      c.old.style.transformOrigin = '50% 100%';
+      c.go(c.old, [{ transform: 'rotateX(0deg)', filter: 'brightness(1)' }, { transform: 'rotateX(-88deg)', filter: 'brightness(.6)' }], { duration: 950, easing: 'cubic-bezier(.55,0,1,.45)' });
+    },
+    peel: c => {
+      c.persp(); c.top('old');
+      c.old.style.transformOrigin = c.dir > 0 ? '0% 0%' : '100% 0%';
+      c.go(c.old, [{ transform: 'rotateY(0) rotateZ(0)', opacity: 1 }, { transform: `rotateY(${-85 * c.dir}deg) rotateZ(${-20 * c.dir}deg)`, opacity: .3 }], { duration: 1100, easing: 'cubic-bezier(.5,0,.9,.6)' });
+    },
+    flip: c => {
+      c.persp();
+      c.go(c.old, [{ transform: 'rotateY(0deg)', opacity: 1 }, { transform: `rotateY(${-90 * c.dir}deg)`, opacity: 1, offset: .5 }, { transform: `rotateY(${-90 * c.dir}deg)`, opacity: 0 }], { duration: 1000, easing: 'ease-in-out' });
+      c.go(c.neu, [{ transform: `rotateY(${90 * c.dir}deg)`, opacity: 0 }, { transform: `rotateY(${90 * c.dir}deg)`, opacity: 0, offset: .5 }, { transform: `rotateY(${90 * c.dir}deg)`, opacity: 1, offset: .51 }, { transform: 'rotateY(0deg)', opacity: 1 }], { duration: 1000, easing: 'ease-in-out' });
+    },
+    rotate: c => {
+      c.persp();
+      c.go(c.old, [{ transform: 'rotateX(0deg)', opacity: 1 }, { transform: `rotateX(${90 * c.dir}deg)`, opacity: 1, offset: .5 }, { transform: `rotateX(${90 * c.dir}deg)`, opacity: 0 }], { duration: 1000, easing: 'ease-in-out' });
+      c.go(c.neu, [{ transform: `rotateX(${-90 * c.dir}deg)`, opacity: 0 }, { transform: `rotateX(${-90 * c.dir}deg)`, opacity: 0, offset: .5 }, { transform: `rotateX(${-90 * c.dir}deg)`, opacity: 1, offset: .51 }, { transform: 'rotateX(0deg)', opacity: 1 }], { duration: 1000, easing: 'ease-in-out' });
+    },
+    cube: c => {
+      c.persp(); c.top('old');
+      const origin = `50% 50% ${-c.w / 2}px`;
+      c.old.style.transformOrigin = origin; c.neu.style.transformOrigin = origin;
+      c.go(c.old, [{ transform: 'rotateY(0deg)' }, { transform: `rotateY(${-90 * c.dir}deg)` }], { duration: 1000, easing: 'ease-in-out' });
+      c.go(c.neu, [{ transform: `rotateY(${90 * c.dir}deg)` }, { transform: 'rotateY(0deg)' }], { duration: 1000, easing: 'ease-in-out' });
+    },
+    box: c => {
+      c.persp(); c.top('new');
+      const origin = `50% 50% ${c.w / 2}px`;
+      c.old.style.transformOrigin = origin; c.neu.style.transformOrigin = origin;
+      c.go(c.old, [{ transform: 'rotateY(0deg)' }, { transform: `rotateY(${90 * c.dir}deg)` }], { duration: 1000, easing: 'ease-in-out' });
+      c.go(c.neu, [{ transform: `rotateY(${-90 * c.dir}deg)` }, { transform: 'rotateY(0deg)' }], { duration: 1000, easing: 'ease-in-out' });
+    },
+    gallery: c => {
+      c.persp(); c.top('new');
+      c.go(c.old, [{ transform: 'none' }, { transform: `translateX(${-115 * c.dir}%) rotateY(${40 * c.dir}deg) scale(.75)` }], { duration: 1100, easing: 'ease-in-out' });
+      c.go(c.neu, [{ transform: `translateX(${115 * c.dir}%) rotateY(${-40 * c.dir}deg) scale(.75)` }, { transform: 'none' }], { duration: 1100, easing: 'ease-in-out' });
+    },
+    switch: c => {
+      c.persp(); c.top('new');
+      c.go(c.old, [{ transform: 'none', filter: 'brightness(1)' }, { transform: `translateX(${-55 * c.dir}%) rotateY(${45 * c.dir}deg) scale(.7)`, filter: 'brightness(.6)', offset: .5 }, { transform: 'translateZ(-400px) scale(.6)', filter: 'brightness(.3)', opacity: 0 }], { duration: 1100, easing: 'ease-in-out' });
+      c.go(c.neu, [{ transform: `translateX(${55 * c.dir}%) rotateY(${-45 * c.dir}deg) scale(.7)` }, { transform: `translateX(${30 * c.dir}%) rotateY(${-25 * c.dir}deg) scale(.8)`, offset: .5 }, { transform: 'none' }], { duration: 1100, easing: 'ease-in-out' });
+    },
+    orbit: c => {
+      c.persp(); c.top('new');
+      c.go(c.old, [{ transform: 'none', opacity: 1 }, { transform: `translateX(${-60 * c.dir}%) translateZ(-700px) rotateY(${-70 * c.dir}deg)`, opacity: 0 }], { duration: 1200, easing: 'ease-in' });
+      c.go(c.neu, [{ transform: `translateX(${60 * c.dir}%) translateZ(-700px) rotateY(${70 * c.dir}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1200, easing: 'ease-out' });
+    },
+    ferris: c => {
+      c.top('new');
+      c.old.style.transformOrigin = c.neu.style.transformOrigin = '50% 260%';
+      c.go(c.old, [{ transform: 'rotate(0deg)' }, { transform: `rotate(${-38 * c.dir}deg)` }], { duration: 1100, easing: 'ease-in-out' });
+      c.go(c.neu, [{ transform: `rotate(${38 * c.dir}deg)` }, { transform: 'rotate(0deg)' }], { duration: 1100, easing: 'ease-in-out' });
+    },
+    doors: c => {
+      c.persp();
+      c.old.style.opacity = '0';
+      const l = piece(c, 'inset(0 50% 0 0)'), r = piece(c, 'inset(0 0 0 50%)');
+      l.style.transformOrigin = '0 50%'; r.style.transformOrigin = '100% 50%';
+      [l, r].forEach(p => { p.style.zIndex = 3; p.style.opacity = '1'; });
+      c.go(l, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-100deg)', opacity: .4 }], { duration: 1100, easing: 'ease-in' });
+      c.go(r, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(100deg)', opacity: .4 }], { duration: 1100, easing: 'ease-in' });
+      c.go(c.neu, [{ transform: 'scale(.85)' }, { transform: 'scale(1)' }], { duration: 1100, easing: 'ease-out' });
+    },
+    curtains: c => {
+      c.old.style.opacity = '0';
+      const l = piece(c, 'inset(0 50% 0 0)'), r = piece(c, 'inset(0 0 0 50%)');
+      l.style.transformOrigin = '0 0'; r.style.transformOrigin = '100% 0';
+      [l, r].forEach(p => { p.style.zIndex = 3; p.style.opacity = '1'; });
+      c.go(l, [{ transform: 'none', filter: 'brightness(1)', opacity: 1 }, { transform: 'scaleX(.18) skewY(4deg)', filter: 'brightness(.55)', opacity: 1, offset: .8 }, { transform: 'scaleX(.12) skewY(4deg)', filter: 'brightness(.55)', opacity: 0 }], { duration: 1400, easing: 'cubic-bezier(.4,0,.2,1)' });
+      c.go(r, [{ transform: 'none', filter: 'brightness(1)', opacity: 1 }, { transform: 'scaleX(.18) skewY(-4deg)', filter: 'brightness(.55)', opacity: 1, offset: .8 }, { transform: 'scaleX(.12) skewY(-4deg)', filter: 'brightness(.55)', opacity: 0 }], { duration: 1400, easing: 'cubic-bezier(.4,0,.2,1)' });
+    },
+    fracture: c => {
+      c.old.style.opacity = '0';
+      const cx = rnd(35, 65), cy = rnd(35, 65);
+      const ring = [[0, 0], [25, 0], [50, 0], [75, 0], [100, 0], [100, 33], [100, 66], [100, 100], [75, 100], [50, 100], [25, 100], [0, 100], [0, 66], [0, 33]]
+        .map(([a, b]) => [Math.min(Math.max(a + rnd(-6, 6), 0), 100), Math.min(Math.max(b + rnd(-6, 6), 0), 100)]);
+      ring.forEach((p, i) => {
+        const q = ring[(i + 1) % ring.length];
+        const sh = piece(c, `polygon(${cx}% ${cy}%, ${p[0]}% ${p[1]}%, ${q[0]}% ${q[1]}%)`);
+        sh.style.zIndex = 3; sh.style.opacity = '1';
+        const mx = (p[0] + q[0]) / 2 - cx, my = (p[1] + q[1]) / 2 - cy;
+        c.go(sh, [
+          { transform: 'none' },
+          { transform: `translate(${mx * .06}%, ${my * .06}%)`, offset: .18 },
+          { transform: `translate(${mx * .9}%, ${130 + rnd(0, 40)}%) rotate(${rnd(-90, 90)}deg)` }
+        ], { duration: 1300, delay: rnd(0, 200), easing: 'cubic-bezier(.5,0,1,.6)' });
+      });
+    },
+    shred: c => {
+      strips(c, 14, true, (p, i) => {
+        p.style.zIndex = 3; p.style.opacity = '1';
+        c.go(p, [{ transform: 'none' }, { transform: `translateY(${(i % 2 ? 1 : -1) * rnd(110, 140)}%) rotate(${rnd(-6, 6)}deg)` }], { duration: 1000, delay: rnd(0, 300), easing: 'ease-in' });
+      });
+    },
+    comb: c => {
+      strips(c, 10, false, (p, i) => {
+        p.style.zIndex = 3; p.style.opacity = '1';
+        c.go(p, [{ transform: 'none' }, { transform: `translateX(${(i % 2 ? 1 : -1) * 105}%)` }], { duration: 850, delay: i * 30, easing: 'cubic-bezier(.6,0,.4,1)' });
+      });
+    },
+    honeycomb: c => { c.top('old'); tiles(c, 'hex'); },
+    glitter: c => { c.top('old'); tiles(c, 'pent'); }
+  };
+  const FX_NAMES = Object.keys(FX);
+  let lastFx = null, running = null;
   function transition(ghost, dir) {
     const wrap = $('#slide-wrap');
     if (running) running();                                   // si cambian rápido, se corta la anterior
-    const kind = firstTransition ? 'cube' : KINDS[Math.floor(Math.random() * KINDS.length)];
-    firstTransition = false;
-    const w = slideEl.offsetWidth;
-    Object.assign(ghost.style, { position: 'absolute', left: slideEl.offsetLeft + 'px', top: slideEl.offsetTop + 'px', width: w + 'px', height: ghost.dataset.h + 'px', margin: 0 });
+    let kind;
+    do { kind = FX_NAMES[Math.floor(Math.random() * FX_NAMES.length)]; } while (kind === lastFx && FX_NAMES.length > 1);
+    lastFx = kind;
+    const w = slideEl.offsetWidth, h = +ghost.dataset.h;
+    Object.assign(ghost.style, { position: 'absolute', left: slideEl.offsetLeft + 'px', top: slideEl.offsetTop + 'px', width: w + 'px', height: h + 'px', margin: 0 });
     ghost.removeAttribute('id'); ghost.classList.add('ghost'); ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
     wrap.appendChild(ghost);
-    const anims = [];
-    const go = (el, kf, o) => anims.push(el.animate(kf, { fill: 'both', ...o }));
-    if (kind === 'cube') {                                      // cubo: las dos caras giran alrededor del centro del cubo
-      wrap.classList.add('persp');
-      const origin = `50% 50% ${-w / 2}px`;
-      ghost.style.transformOrigin = origin; slideEl.style.transformOrigin = origin;
-      ghost.style.zIndex = 2;
-      go(ghost, [{ transform: 'rotateY(0deg)' }, { transform: `rotateY(${-90 * dir}deg)` }], { duration: 1000, easing: 'ease-in-out' });
-      go(slideEl, [{ transform: `rotateY(${90 * dir}deg)` }, { transform: 'rotateY(0deg)' }], { duration: 1000, easing: 'ease-in-out' });
-    } else if (kind === 'fall') {                               // "Caer": la slide vieja se cae hacia atrás
-      wrap.classList.add('persp');
-      ghost.style.transformOrigin = '50% 100%'; ghost.style.zIndex = 2;
-      go(ghost, [{ transform: 'rotateX(0deg)', filter: 'brightness(1)' }, { transform: 'rotateX(-88deg)', filter: 'brightness(.6)' }], { duration: 900, easing: 'cubic-bezier(.55,0,1,.45)' });
-    } else if (kind === 'checker') {                            // "Cuadros bicolores"
-      ghost.style.zIndex = 0;
-      go(slideEl, [
-        { WebkitMaskImage: 'conic-gradient(#000 25%, #0000 0 50%, #000 0 75%, #0000 0)', WebkitMaskSize: '12.5% 16.66%', maskImage: 'conic-gradient(#000 25%, #0000 0 50%, #000 0 75%, #0000 0)', maskSize: '12.5% 16.66%' },
-        { WebkitMaskImage: 'conic-gradient(#000 75%, #0000 0)', WebkitMaskSize: '12.5% 16.66%', maskImage: 'conic-gradient(#000 75%, #0000 0)', maskSize: '12.5% 16.66%', offset: .5 },
-        { WebkitMaskImage: 'none', maskImage: 'none' }
-      ], { duration: 800, easing: 'steps(1)', fill: 'none' });
-    } else if (kind === 'blinds') {                             // "Persianas"
-      ghost.style.zIndex = 0;
-      const k = ['10%', '30%', '55%', '80%', '100%'].map(p => ({ WebkitMaskImage: `linear-gradient(#000 ${p}, #0000 0)`, maskImage: `linear-gradient(#000 ${p}, #0000 0)`, WebkitMaskSize: '100% 12.5%', maskSize: '100% 12.5%' }));
-      k.push({ WebkitMaskImage: 'none', maskImage: 'none' });
-      go(slideEl, k, { duration: 700, easing: 'steps(1)', fill: 'none' });
-    } else {                                                    // "Newsflash": llega girando desde el centro
-      ghost.style.zIndex = 0;
-      go(slideEl, [{ transform: 'scale(.02) rotate(-720deg)' }, { transform: 'scale(1) rotate(0deg)' }], { duration: 900, easing: 'ease-out' });
-    }
+    wrap.classList.add('tr');
+    slideEl.dataset.fx = kind;
+    const anims = [], extra = [];
+    const c = {
+      old: ghost, neu: slideEl, dir, w, h, wrap, extra,
+      go: (el, kf, o) => anims.push(el.animate(kf, { fill: 'both', ...o })),
+      // quién va encima: z-index fijo para que nunca se encimen al revés
+      top: who => { ghost.style.zIndex = who === 'old' ? 2 : 0; slideEl.style.zIndex = who === 'old' ? 1 : 2; },
+      persp: () => wrap.classList.add('persp')
+    };
+    c.top('new');
+    FX[kind](c);
     const end = () => {
       anims.forEach(a => a.cancel());
       ghost.remove();
-      slideEl.style.transformOrigin = '';
-      wrap.classList.remove('persp');
+      extra.forEach(e => e.remove());
+      Object.assign(slideEl.style, { transformOrigin: '', zIndex: '' });
+      delete slideEl.dataset.fx;
+      wrap.classList.remove('persp', 'tr');
       running = null;
     };
     running = end;

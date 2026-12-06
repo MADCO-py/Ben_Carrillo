@@ -11,7 +11,7 @@
       email: 'Email', location: 'Location', phone: 'Phone number', join: 'Join',
       checkEmail: 'Check your email.', preview: 'Preview only — not connected yet. Nothing was saved.',
       sending: 'Sending…', done: 'You’re in. Maltiox!', failed: 'Something failed. Try again.',
-      discord: 'join the discord', lang: 'Language', random: 'Surprise me', reset: 'Reset to original', shake: 'shake it'
+      discord: 'join the discord', lang: 'Language', random: 'Surprise me', reset: 'Reset to original', shake: 'shake it', rearrange: 'put it back together yourself'
     }},
     { code: 'es', name: 'Español', main: true, t: {
       ticker: 'HIJO DE JAH YA SALIÓ 🛒 CANCIÓN NUEVA MUY PRONTO 🛒 MERCH 🛒 UNITE A LA LISTA DE CORREO 🛒 HECHO EN GUATEMALA 🛒',
@@ -21,7 +21,7 @@
       email: 'Correo', location: 'Ubicación', phone: 'Teléfono', join: 'Unirme',
       checkEmail: 'Revisá tu correo.', preview: 'Solo vista previa: todavía no está conectado. No se guardó nada.',
       sending: 'Enviando…', done: '¡Ya estás adentro! Maltiox.', failed: 'Algo falló. Intentá de nuevo.',
-      discord: 'entrá al discord', lang: 'Idioma', random: 'Sorprendeme', reset: 'Restablecer original', shake: 'agítalo'
+      discord: 'entrá al discord', lang: 'Idioma', random: 'Sorprendeme', reset: 'Restablecer original', shake: 'agítalo', rearrange: 'reordénalo tú mismo'
     }},
     // Kaqchikel: solo palabras documentadas (ver docs/FUENTES.md); el resto queda en español hasta revisión.
     { code: 'cak', name: 'Kaqchikel', main: true, fallback: 'es', t: {
@@ -47,7 +47,7 @@
       email: 'Tu correo, vos', location: '¿De dónde sos?', phone: 'Tu cel', join: '¡Simón, me apunto!',
       checkEmail: 'Ese correo está chafa, revisalo.', preview: 'Todavía es de mentiras: no se guardó nada, chavo.',
       sending: 'Mandándolo…', done: '¡Ya estás adentro! Maltiox.', failed: 'Se arruinó algo. Intentale otra vez.',
-      discord: 'metete al discord', lang: 'Idioma chapín', random: 'Sorprendeme, vos', reset: 'Dejalo como estaba', shake: 'agitalo'
+      discord: 'metete al discord', lang: 'Idioma chapín', random: 'Sorprendeme, vos', reset: 'Dejalo como estaba', shake: 'agitalo', rearrange: 'reordenalo vos mismo'
     }},
     { code: 'la', name: 'Latina', t: {
       ticker: 'HIJO DE JAH NUNC EDITUM 🛒 NOVUM CARMEN MOX 🛒 MERCES 🛒 EPISTULIS NOSTRIS ADIUNGERE 🛒 FACTUM IN GUATEMALA 🛒',
