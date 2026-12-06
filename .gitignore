@@ -1,5 +1,7 @@
-node_modules/
-.DS_Store
-__pycache__/
-*.log
+admin-panel/dist/
 artifacts/
+.DS_Store
+.env
+*.log
+node_modules/
+__pycache__/

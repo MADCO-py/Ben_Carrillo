@@ -2,6 +2,9 @@
    Productos, tallas, inventario y la llave de PayPal se editan en shop/products.json. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
+  const track = (...a) => { try { window.bcTrack && window.bcTrack(...a); } catch (e) {} };
+  const slideId = (sl) => (sl.type === 'product' ? 'tienda-' + sl.p.code : sl.type === 'bag' ? 'tienda-bolsa' : 'tienda-portada');
+  let seccionActual = '';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const app = $('#app'), stage = $('#stage'), slideEl = $('#slide'), thumbsEl = $('#thumbs'), sorterEl = $('#sorter'), statusEl = $('#status-slide');
   const zoomEl = $('#zoom'), zoomVal = $('#zoom-val');
@@ -448,10 +451,13 @@
     slideEl.innerHTML = slideHTML(current);
     if (ghost) transition(ghost, current > prev ? 1 : -1);
     statusEl.textContent = `Slide ${current + 1} of ${slides.length}`;
+    // tiempo en cada slide (cada prenda, la bolsa...)
+    const sec = slideId(slides[current]);
+    if (seccionActual !== sec) { window.bcSection && seccionActual && window.bcSection.close(seccionActual); seccionActual = sec; window.bcSection && window.bcSection.open(sec); }
     notesEl.textContent = userNotes[current] ?? (slides[current].type === 'product' ? slides[current].p.info.join('\n') : '');
     const s = slides[current];
     history.replaceState(null, '', s.type === 'product' ? '#' + s.p.code : s.type === 'bag' ? '#bag' : location.pathname);
-    document.title = s.type === 'product' ? `${s.p.code} — BEN CARRILLO MERCH` : 'BEN CARRILLO MERCH';
+    document.title = s.type === 'product' ? `${s.p.code} ${s.p.name} — Merch de Ben Carrillo` : 'Merch oficial de Ben Carrillo — Tienda';
     markThumbs();
     if (s.type === 'bag' && bag.length && !lastOrder) mountPaypal();
   }
@@ -499,6 +505,7 @@
         const line = bag.find(i => i.code === p.code && i.size === st.size);
         if ((line ? line.qty : 0) >= stock(p, st.size)) { st.msg = 'No more in this size.'; refresh(); return; }
         line ? line.qty++ : bag.push({ code: p.code, size: st.size, qty: 1 });
+        track('tienda_agregar', p.code + ' / ' + st.size, p.price, true);
         saveBag(); st.msg = ''; refresh();
         document.querySelectorAll('.bagx').forEach((bb, i) => { bb.classList.remove('bump'); void bb.offsetWidth; bb.style.animationDelay = i * 60 + 'ms'; bb.classList.add('bump'); });
         const add = $('.add', slideEl);
@@ -584,6 +591,7 @@
         style: { layout: 'vertical', color: 'black', shape: 'rect', label: 'paypal' },
         createOrder: (data, actions) => {
           const t = totals();
+          track('checkout_inicio', bag.map(i => i.code + 'x' + i.qty).join(','), t.total, true);
           return actions.order.create({
             purchase_units: [{
               description: 'BEN CARRILLO MERCH',
@@ -594,6 +602,7 @@
           });
         },
         onApprove: (data, actions) => actions.order.capture().then(d => {
+          track('compra', d.id, totals().total, true);
           lastOrder = { id: d.id, name: d.payer?.name?.given_name };
           bag = []; saveBag(); refresh();
         }),
@@ -603,7 +612,11 @@
   }
 
   /* ---------- arranque ---------- */
-  fetch('products.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
+  // productos: primero los del panel (/api); si no hay servidor (GitHub Pages), products.json
+  fetch('/api/content/shop', { cache: 'no-cache' })
+    .then(r => (r.ok ? r.json() : Promise.reject()))
+    .catch(() => fetch('products.json', { cache: 'no-cache' }).then(r => r.json()))
+    .then(d => {
     settings = d.settings || {};
     products = d.products || [];
     slides = [{ type: 'cover' }, ...products.map(p => ({ type: 'product', p })), { type: 'bag' }];

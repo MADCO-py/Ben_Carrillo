@@ -7,14 +7,14 @@
   <meta name="description" content="Artículo de ficción: así se verá la página de Ben Carrillo en 2033.">
   <meta name="robots" content="noindex">
   <link rel="icon" href="logo.svg?v=3" type="image/svg+xml">
-  <link rel="stylesheet" href="wiki.css?v=4">
+  <link rel="stylesheet" href="wiki.css?v=5">
   <script>
     try { const a = JSON.parse(localStorage.getItem('miki-app') || '{}'), c = document.documentElement.classList;
       if (a.size) c.add(a.size); if (a.width) c.add(a.width);
       if (a.color === 'dark' || (a.color === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) c.add('dark'); } catch {}
   </script>
 </head>
-<body>
+<body data-section="mikipedia">
 
 <header class="header">
   <button class="hamb" type="button" aria-label="Menú principal"><span></span></button>
@@ -26,7 +26,7 @@
     <input name="q" type="search" placeholder="Buscar en Mikipedia" aria-label="Buscar en Mikipedia" autocomplete="off">
     <button>Buscar</button>
   </form>
-  <nav class="user-links"><a href="#">Donaciones</a><a href="#">Crear una cuenta</a><a href="#">Acceder</a></nav>
+  <nav class="user-links"><a href="#">Donaciones</a><a href="#">Crear una cuenta</a><a href="../admin/" title="Panel de administrador">Acceder</a></nav>
 </header>
 
 <div class="layout">
@@ -405,5 +405,6 @@
   star.addEventListener('click', () => star.classList.toggle('on'));
 })();
 </script>
+<script src="../js/analytics.js?v=2" defer></script>
 </body>
 </html>

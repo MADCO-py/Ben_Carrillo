@@ -1,0 +1,76 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import api from '../api.js';
+import { useConfirm } from '../ConfirmContext.jsx';
+import { countryName } from '../lib/locations.js';
+
+const bandera = (cc) => (cc ? <img src={`https://flagcdn.com/w40/${cc.toLowerCase()}.png`} alt="" width="18" height="13" style={{ verticalAlign: 'middle', marginRight: 6, outline: '1px solid rgba(0,0,0,.15)' }} /> : null);
+
+export default function MailingList() {
+  const confirm = useConfirm();
+  const [filas, setFilas] = useState(null);
+  const [buscar, setBuscar] = useState('');
+  const [error, setError] = useState('');
+
+  const cargar = () => api('/subscribers/admin/list').then(setFilas).catch((e) => setError(e.message));
+  useEffect(() => { cargar(); }, []);
+
+  const visibles = useMemo(() => {
+    const q = buscar.trim().toLowerCase();
+    if (!filas) return [];
+    if (!q) return filas;
+    return filas.filter((f) => [f.email, f.telefono, f.ubicacion, f.origen, countryName(f.pais_tel), countryName(f.geo_country)].join(' ').toLowerCase().includes(q));
+  }, [filas, buscar]);
+
+  async function borrar(f) {
+    const ok = await confirm({ title: '¿Quitar de la lista?', message: `${f.email} ya no va a estar en la mailing list. No se puede deshacer.`, confirmLabel: 'Sí, quitar' });
+    if (!ok) return;
+    await api('/subscribers/admin/' + f.id, { method: 'DELETE' });
+    cargar();
+  }
+
+  const conTel = filas ? filas.filter((f) => f.telefono).length : 0;
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 20 }}>
+        <h2>Mailing list</h2>
+        <a className="ap-btn-small" href="/api/admin/export/suscriptores.xlsx">↓ Descargar Excel (.xlsx)</a>
+      </div>
+
+      <div className="ap-cards-row">
+        <div className="ap-card"><div className="ap-card-label">Personas en la lista</div><div className="ap-card-value">{filas ? filas.length : '—'}</div></div>
+        <div className="ap-card"><div className="ap-card-label">Dejaron su teléfono</div><div className="ap-card-value">{filas ? conTel : '—'}</div></div>
+        <div className="ap-card"><div className="ap-card-label">Esta semana</div><div className="ap-card-value">{filas ? filas.filter((f) => Date.now() - new Date(f.creado_en) < 7 * 864e5).length : '—'}</div></div>
+      </div>
+
+      <div className="ap-panel">
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 14 }}>
+          <input className="ap-input" type="search" placeholder="Buscar correo, teléfono, país…" value={buscar} onChange={(e) => setBuscar(e.target.value)} style={{ flex: '1 1 260px' }} />
+          <span className="ap-mono" style={{ fontSize: '0.72rem', opacity: 0.7 }}>{visibles.length} resultado{visibles.length === 1 ? '' : 's'}</span>
+        </div>
+        {error && <p className="ap-error">{error}</p>}
+        {!filas ? <p className="ap-empty">Cargando…</p> : !visibles.length ? <p className="ap-empty">{filas.length ? 'Nada coincide con la búsqueda.' : 'Todavía nadie se ha suscrito.'}</p> : (
+          <div className="ap-location-scroll" style={{ maxHeight: 560 }}>
+            <table className="ap-table">
+              <thead><tr><th>Correo</th><th>Teléfono</th><th>Ubicación</th><th>País (IP)</th><th>Idioma</th><th>Origen</th><th>Fecha</th><th></th></tr></thead>
+              <tbody>
+                {visibles.map((f) => (
+                  <tr key={f.id}>
+                    <td><a href={'mailto:' + f.email} style={{ color: 'var(--ink)' }}>{f.email}</a></td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{f.telefono ? <>{bandera(f.pais_tel)}<a href={'tel:' + f.telefono} style={{ color: 'var(--ink)' }}>{f.telefono}</a></> : '—'}</td>
+                    <td>{f.ubicacion || '—'}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{bandera(f.geo_country)}{f.geo_country ? countryName(f.geo_country) : '—'}</td>
+                    <td>{f.idioma || '—'}</td>
+                    <td>{f.origen || '—'}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{new Date(f.creado_en).toLocaleString('es-GT')}</td>
+                    <td><button className="ap-btn-small" style={{ background: 'var(--paper)' }} onClick={() => borrar(f)}>Quitar</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

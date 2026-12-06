@@ -1,0 +1,30 @@
+{
+  "name": "bencarrillo-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend de bencarrillo.com: sirve el sitio, el panel de admin y la API (Node/Express + PostgreSQL).",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "migrate": "node db/migrate.js",
+    "seed": "node db/seed.js",
+    "rollup": "node jobs/rollup.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.8.2",
+    "connect-pg-simple": "^9.0.1",
+    "cookie-parser": "^1.4.6",
+    "dotenv": "^16.4.5",
+    "exceljs": "^4.4.0",
+    "express": "^4.19.2",
+    "express-async-errors": "^3.1.1",
+    "express-rate-limit": "^7.2.0",
+    "express-session": "^1.18.0",
+    "geoip-lite": "^1.4.10",
+    "multer": "^2.0.2",
+    "node-cron": "^3.0.3",
+    "pg": "^8.11.5"
+  }
+}

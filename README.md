@@ -1,5 +1,65 @@
 # BEN CARRILLO
 
+## Versión 3 — sitio + panel privado + base de datos (PostgreSQL)
+
+Igual que Los Skeepers: un solo servidor Node/Express que sirve el sitio, el panel
+de admin (`/admin`) y la API, con PostgreSQL. Se publica en **Railway**.
+
+```
+Ben_Carrillo/
+├── index.html, css/, js/, assets/, shop/, wikipedia/   ← el sitio (también funciona solo en GitHub Pages)
+├── backend/          ← Node/Express: sitio + /admin + /api
+│   ├── server.js       arranca: crea tablas, crea el usuario del panel, sirve todo
+│   ├── db/schema.sql   todas las tablas, comentadas
+│   └── routes/         track (analíticas), subscribers (mailing list), content (tienda, canción, archivos), admin (dashboard)
+├── admin-panel/      ← el panel (React + Recharts), con el estilo de la página
+├── Dockerfile        ← lo que usa Railway
+└── docker-compose.yml← para probar todo en tu compu
+```
+
+### Qué hay en el panel (`/admin`)
+- **Dashboard**: activos ahora, visitas hoy/semana/mes, pico histórico, visitas por día, nuevos vs. recurrentes, mapa de calor día×hora, tiempo por sección (home, cada ventana, Mikipedia, cada slide de la tienda), clics, embudo de la tienda (vio → bolsa → PayPal → compra) con ventas, prendas más agregadas, el bus de TOUR clic por clic, idiomas elegidos, explosiones del Discord, dispositivo, navegador, ubicaciones (país/región/ciudad), de dónde vienen, plataforma de música más clickeada, la canción demo (plays, % escuchado) y suscripciones/ventas por día. Filtros por 7/30/90 días, origen y dispositivo.
+- **Mailing list**: cada persona con correo, teléfono (con país), ubicación, idioma y origen. Buscar, quitar, **descargar Excel**.
+- **Merch (carrito)**: editar/crear/borrar prendas (código, nombre, precio, foto, tallas con existencias, información, visible/oculta) y el pago/envío (PayPal Client ID, moneda, costo de envío, envío gratis desde, a dónde se envía).
+- **Canción demo**: subir el audio (MP3/M4A/WAV/OGG, máx. 30 MB) y cambiar el nombre. Se reemplaza al instante.
+- **Usuarios** y **Configuración** (cambiar contraseña, exportar Excel).
+
+Las fotos y la canción que se suben se guardan **dentro de PostgreSQL**, así no se pierden cuando Railway vuelve a desplegar.
+Las analíticas son anónimas: cada visitante es un ID al azar en su navegador; la IP solo se usa para estimar el país y no se guarda.
+
+### Probarlo en tu compu
+```bash
+cp .env.example .env      # y cambiá los valores
+docker compose up --build
+```
+Sitio: http://localhost:3000 · Panel: http://localhost:3000/admin
+
+### Subirlo a Railway
+1. En Railway: **New Project → Deploy from GitHub repo** → este repo (detecta el `Dockerfile` solo).
+2. En el mismo proyecto: **New → Database → PostgreSQL**.
+3. En el servicio web → **Variables**:
+   - `DATABASE_URL` → `${{Postgres.DATABASE_URL}}` (referencia a la base de Railway)
+   - `SESSION_SECRET` → un texto largo al azar
+   - (opcional) `ADMIN_USER` / `ADMIN_DEFAULT_PASSWORD` → si no se ponen, el primer usuario es `madcarranzaosorio@gmail.com` con la contraseña temporal `12345`
+   - `SITE_URL` → `https://bencarrillo.com`
+4. Deploy. Entrá a `/admin` (o a **Acceder** en la Mikipedia) y **cambiá la contraseña temporal en Configuración apenas entres**: este repo es público y cualquiera puede leer la contraseña temporal.
+5. **Dominio**: en el servicio web → Settings → Networking → **Custom Domain** → `bencarrillo.com` (y `www.bencarrillo.com`, que redirige solo a la versión sin www). Railway te da los registros DNS para poner donde compraste el dominio.
+6. Cuando el dominio ya apunte a Railway, desactivá GitHub Pages (o dejalo: sin servidor el sitio funciona, pero sin analíticas, sin mailing list y con la tienda de `shop/products.json`).
+
+### Google (para salir primero al buscar "Ben Carrillo")
+Ya está hecho en el código: título y descripción, `canonical` a https://bencarrillo.com/, imagen para redes
+(`assets/images/og/og-ben-carrillo.jpg`), datos estructurados (Person/MusicGroup con todos sus perfiles: Spotify,
+Apple Music, YouTube, TIDAL, Deezer, Amazon, Instagram, TikTok, Bandsintown), `robots.txt` y `sitemap.xml`.
+La Mikipedia tiene `noindex` para que Google no la tome como información real.
+
+Lo que solo pueden hacer ustedes (y es lo que más pesa):
+1. **Google Search Console** (search.google.com/search-console) → agregar `bencarrillo.com` → verificar el dominio con el registro DNS → enviar `https://bencarrillo.com/sitemap.xml`.
+2. Poner **bencarrillo.com** en la bio de Instagram, TikTok, YouTube, Spotify for Artists y en el link de featured.fm. Los enlaces desde sus perfiles oficiales son la señal más fuerte para Google.
+3. Paciencia: Google tarda de días a algunas semanas en mostrar el sitio arriba.
+
+---
+
+
 ## Versión 2 (simple) — lo que está activo ahora
 
 - `index.html` + `css/home.css` + `js/home.js`: home simple (nombre, demo, MERCH / MUSIC / MAILING LIST / TOUR, cintas, logo de Discord que rebota).
@@ -10,9 +70,9 @@
 
 | Qué | Dónde |
 | --- | --- |
-| Canción demo | Subir el mp3 a `assets/audio/` y poner nombre y ruta en `content/demo.json`. Si no hay archivo, dice COMING SOON. |
+| Canción demo | Panel → Canción demo (subir el audio). Sin servidor: `assets/audio/` + `content/demo.json`. |
 | Link de Discord | `href="#"` del elemento `id="discord"` en `index.html`. |
-| Lista de correo | `data-endpoint` del formulario `mail-form` en `index.html` (URL de Formspree, Mailchimp, etc.). Vacío = vista previa, no guarda nada. |
+| Lista de correo | Se guarda en PostgreSQL (panel → Mailing list). En GitHub Pages, sin servidor, no se puede guardar. |
 | Imágenes de las casillas | Las `<img>` dentro de cada `.tile` en `index.html`. En TOUR, la palabra lleva a Bandsintown y el bus es un juguete (3 clics: CHACARA CHACARA, 5: se va y cae del cielo). |
 | Animaciones random (PowerPoint mal hecho) | Lista `moves` al final de `js/home.js`. |
 | Texto de las cintas | Los `<span>` de `.ticker` en `index.html` (repetir el mismo texto dos veces). |

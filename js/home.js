@@ -5,6 +5,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   $('#year').textContent = new Date().getFullYear();
   const t = k => (window.i18n ? i18n.t(k) : k);
+  const track = (...a) => { try { window.bcTrack && window.bcTrack(...a); } catch (e) {} };
   if (window.i18n) i18n.apply();
 
   /* ---------- reproductor demo (content/demo.json) ---------- */
@@ -18,8 +19,9 @@
   const fmt = s => isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '';
   let ready = false;
 
-  fetch('content/demo.json', { cache: 'no-cache' })
-    .then(r => r.json())
+  fetch('/api/content/demo', { cache: 'no-cache' })
+    .then(r => (r.ok ? r.json() : Promise.reject()))
+    .catch(() => fetch('content/demo.json', { cache: 'no-cache' }).then(r => r.json()))
     .then(d => {
       // si la canción tiene nombre propio, no se traduce
       if (d.title && d.title !== 'NEW SONG') { title.removeAttribute('data-t'); title.textContent = d.title; }
@@ -36,9 +38,14 @@
     title.textContent = t('soon');
     time.textContent = '';
   });
-  audio.addEventListener('play', () => { player.dataset.state = 'playing'; document.body.classList.add('player-on'); });
-  audio.addEventListener('pause', () => { player.dataset.state = 'paused'; document.body.classList.remove('player-on'); });
-  audio.addEventListener('ended', () => { player.dataset.state = 'paused'; audio.currentTime = 0; });
+  // analíticas del demo: cada play, y hasta qué % llegó a escuchar (se manda al pausar o terminar)
+  let maxEscuchado = 0;
+  const reportarProgreso = () => { if (maxEscuchado > 0) { track('demo_progreso', title.textContent, Math.round(maxEscuchado)); maxEscuchado = 0; } };
+  audio.addEventListener('play', () => { player.dataset.state = 'playing'; document.body.classList.add('player-on'); track('demo_play', title.textContent, null, true); });
+  audio.addEventListener('pause', () => { player.dataset.state = 'paused'; document.body.classList.remove('player-on'); reportarProgreso(); });
+  audio.addEventListener('ended', () => { player.dataset.state = 'paused'; maxEscuchado = 100; reportarProgreso(); audio.currentTime = 0; });
+  audio.addEventListener('timeupdate', () => { if (audio.duration) maxEscuchado = Math.max(maxEscuchado, audio.currentTime / audio.duration * 100); });
+  addEventListener('pagehide', reportarProgreso);
   audio.addEventListener('timeupdate', () => {
     const p = audio.duration ? audio.currentTime / audio.duration : 0;
     prog.style.width = `${p * 100}%`;
@@ -77,8 +84,9 @@
     win.style.zIndex = ++z;
     win.classList.remove('pop'); void win.offsetWidth; win.classList.add('pop');
     $('input, a, button:not(.win__close)', $('.win__body', win))?.focus({ preventScroll: true });
+    window.bcSection && window.bcSection.open('ventana-' + win.id.replace('win-', ''));
   };
-  const close = win => { win.hidden = true; };
+  const close = win => { win.hidden = true; window.bcSection && window.bcSection.close('ventana-' + win.id.replace('win-', '')); };
 
   $$('[data-open]').forEach(t => t.addEventListener('click', () => {
     const w = document.getElementById(t.dataset.open);
@@ -127,17 +135,25 @@
     const ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim());
     email.setAttribute('aria-invalid', ok ? 'false' : 'true');
     if (!ok) { msg.textContent = t('checkEmail'); email.focus(); return; }
+    const tel = window.bcPhone ? window.bcPhone.read() : { ok: true, e164: '', country: '' };
+    if (!tel.ok) { msg.textContent = t('phoneInvalid'); form.phone.focus(); return; }
 
-    const endpoint = form.dataset.endpoint;
-    if (!endpoint) {
-      msg.textContent = t('preview');
-      return;
-    }
     msg.textContent = t('sending');
     try {
-      const res = await fetch(endpoint, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
+      const res = await fetch('/api/subscribers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          email: email.value.trim(), location: form.location.value.trim(),
+          phone: tel.e164, phoneCountry: tel.country,
+          lang: window.i18n ? i18n.lang.code : document.documentElement.lang,
+          origin: window.bcOrigen || '', visitanteId: window.bcVisitor || '',
+          website: form.website ? form.website.value : '',
+        }),
+      });
       if (!res.ok) throw 0;
       form.reset();
+      window.bcPhone && window.bcPhone.reset();
       msg.textContent = t('done');
     } catch {
       msg.textContent = t('failed');
@@ -154,6 +170,7 @@
     fill();
     const choose = l => {
       i18n.apply(l);
+      track('idioma', l.code, null, true);
       fill();
       close($('#win-lang'));
       if (reduced) return;
@@ -235,7 +252,7 @@
       document.documentElement.classList.remove('quake');
       const c = inCorner();
       if (c && d.moved > 8 && !document.documentElement.classList.contains('wrecked')) { explode(c); return; }
-      if (d.moved < 8) { window.open(dc.href, '_blank', 'noopener'); return; }   // fue un clic: abre Discord
+      if (d.moved < 8) { track('click', 'discord', null, true); window.open(dc.href, '_blank', 'noopener'); return; }   // fue un clic: abre Discord
       const a = d.hist[0], b = d.hist[d.hist.length - 1];
       if (Math.abs(b.x - a.x) > 2) dx = Math.sign(b.x - a.x);
       if (Math.abs(b.y - a.y) > 2) dy = Math.sign(b.y - a.y);
@@ -243,7 +260,7 @@
     dc.addEventListener('pointerup', release);
     dc.addEventListener('pointercancel', release);
     dc.addEventListener('click', e => e.preventDefault());
-    dc.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); window.open(dc.href, '_blank', 'noopener'); } });
+    dc.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); track('click', 'discord', null, true); window.open(dc.href, '_blank', 'noopener'); } });
 
     /* ---------- la explosión: estallido blanco, todo vuela en pedazos (letras incluidas), en el suelo se rearma
                   en piezas sueltas que se pueden arrastrar y pegar donde uno quiera ---------- */
@@ -376,6 +393,7 @@
     function explode(c) {
       busy = true;
       html.classList.add('wrecked');
+      track('explosion', (c.y === 0 ? 'arriba' : 'abajo') + '-' + (c.x === 0 ? 'izquierda' : 'derecha'), null, true);
       // iPhone pide permiso para leer el movimiento (se pide aquí porque viene de soltar el dedo)
       if (isMobile()) {
         if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') DeviceMotionEvent.requestPermission().catch(() => {});
@@ -468,7 +486,7 @@
             if (d > 22) {                       // agitada fuerte (varias seguidas): se arma solo
               const now = performance.now();
               strong = strong.filter(t => now - t < 900); strong.push(now);
-              if (strong.length >= 3 && mobileRestore) mobileRestore();
+              if (strong.length >= 3 && mobileRestore) mobileRestore('agitar');
             }
           }
           lastA = { x: a.x, y: a.y, z: a.z };
@@ -476,8 +494,9 @@
         addEventListener('devicemotion', onMotion);
 
         // todo vuelve "por arte de magia": cada pedazo regresa a donde estaba y el sitio aparece
-        mobileRestore = () => {
+        mobileRestore = (como = 'boton') => {
           mobileRestore = null;
+          track('explosion_restaurada', como, null, true);
           removeEventListener('devicemotion', onMotion);
           removeEventListener('deviceorientation', onTilt);
           hint.classList.add('bye'); setTimeout(() => hint.remove(), 400);
@@ -663,7 +682,8 @@
 
     // botón de restablecer: todo vuelve a su lugar
     resetBtn.addEventListener('click', () => {
-      if (mobileRestore) { mobileRestore(); return; }
+      if (mobileRestore) { mobileRestore('boton'); return; }
+      track('explosion_restaurada', 'boton', null, true);
       if (swingStop) swingStop();
       if (rearrangeHint) { rearrangeHint.remove(); rearrangeHint = null; }
       loose.forEach((s, el) => {
@@ -815,50 +835,36 @@
     }
   }).observe(winMusic, { attributes: true, attributeFilter: ['hidden'] });
 
-  /* ---------- TOUR (bus o palabra TOUR): 1.er clic "CHACARA CHACARA", 2.º el bus arranca, 3.º lleva a la página de la gira ---------- */
+  /* ---------- TOUR (bus o palabra GIRA): un clic → "CHACARA CHACARA", el bus arranca y se va,
+                 y al salir de la pantalla se abre la página de la gira ---------- */
   const bus = $('.bus');
   const busImg = $('img', bus);
   const tourLink = $('.tile--tour .tile__label');
-  let tourClicks = 0, driving = false;
+  let leaving = false;
   const goTour = e => {
     if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)) return;   // ctrl/cmd: otra pestaña, como siempre
     if (e) e.preventDefault();
-    tourClicks++;
-    if (reduced || tourClicks >= 3) { tourClicks = 0; location.href = tourLink.href; return; }
-    busImg.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-6px) rotate(-2deg)' }, { transform: 'translateY(0)' }], { duration: 160 });
-    if (tourClicks === 1) chacara();
-    if (tourClicks === 2) drive();
+    if (leaving) return;
+    leaving = true;
+    track('tour_paso', '1', null, true);
+    const irse = () => { track('tour_paso', '3', null, true); location.href = tourLink.href; };
+    if (reduced) { irse(); return; }
+    chacara();
+    // después del CHACARA, el bus agarra impulso y se va por la izquierda (hacia donde ve el frente)
+    setTimeout(() => {
+      track('tour_paso', '2');
+      const r = busImg.getBoundingClientRect();
+      busImg.animate([
+        { transform: 'translateX(0)' },
+        { transform: 'translateX(14px) rotate(-1deg)', offset: .15 },
+        { transform: `translateX(${-(r.right + 60)}px) rotate(1deg)` }
+      ], { duration: 1300, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' }).onfinish = () => setTimeout(irse, 150);
+    }, 900);
   };
   bus.addEventListener('click', goTour);
   tourLink.addEventListener('click', goTour);
-  addEventListener('pageshow', () => { tourClicks = 0; });   // al regresar con "atrás" empieza otra vez
-
-  // el bus arranca, se va por la izquierda (hacia donde ve el frente) y regresa cayendo del cielo
-  function drive() {
-    if (driving) return;
-    driving = true;
-    const r = busImg.getBoundingClientRect();
-    const out = busImg.animate([
-      { transform: 'translateX(0)' },
-      { transform: 'translateX(14px) rotate(-1deg)', offset: .12 },
-      { transform: `translateX(${-(r.right + 40)}px) rotate(1deg)` }
-    ], { duration: 1500, easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' });
-    out.onfinish = () => setTimeout(() => {
-      const sky = -(r.top + r.height + 40);
-      busImg.animate([
-        { transform: `translateY(${sky}px) rotate(-12deg)` },
-        { transform: 'translateY(0) rotate(4deg)', offset: .55 },
-        { transform: 'translateY(-38px) rotate(-3deg)', offset: .7 },
-        { transform: 'translateY(0) rotate(1deg)', offset: .82 },
-        { transform: 'translateY(-10px) rotate(0)', offset: .9 },
-        { transform: 'translateY(0) rotate(0)' }
-      ], { duration: 1300, easing: 'cubic-bezier(.4,0,.8,.6)' }).onfinish = () => {
-        document.body.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-6px,4px)' }, { transform: 'translate(5px,-3px)' }, { transform: 'translate(-2px,2px)' }, { transform: 'translate(0,0)' }], { duration: 300, easing: 'steps(4)' });
-        driving = false;
-      };
-      out.cancel();
-    }, 900);
-  }
+  // al regresar con "atrás", el bus vuelve a estar en su lugar
+  addEventListener('pageshow', () => { leaving = false; busImg.getAnimations().forEach(a => a.cancel()); });
 
   function chacara() {
     const w = document.createElement('div');

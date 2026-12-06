@@ -140,7 +140,7 @@ html.hide-app .appearance fieldset { display: none; }
 @media (max-width: 1100px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   .toc, .appearance { display: none; }
-  .user-links { display: none; }
+  .user-links a:not([href*="admin"]) { display: none; }
 }
 @media (max-width: 640px) {
   .header { padding: 8px 12px; gap: 8px; height: auto; flex-wrap: wrap; }

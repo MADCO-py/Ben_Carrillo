@@ -11,7 +11,8 @@
       email: 'Email', location: 'Location', phone: 'Phone number', join: 'Join',
       checkEmail: 'Check your email.', preview: 'Preview only — not connected yet. Nothing was saved.',
       sending: 'Sending…', done: 'You’re in. Maltiox!', failed: 'Something failed. Try again.',
-      discord: 'join the discord', lang: 'Language', random: 'Surprise me', reset: 'Reset to original', shake: 'shake it', rearrange: 'put it back together yourself'
+      discord: 'join the discord', lang: 'Language', random: 'Surprise me', reset: 'Reset to original',
+      phoneInvalid: 'Check the phone number and the country code.', searchCountry: 'Search country or code…', shake: 'shake it', rearrange: 'put it back together yourself'
     }},
     { code: 'es', name: 'Español', main: true, t: {
       ticker: 'HIJO DE JAH YA SALIÓ 🛒 CANCIÓN NUEVA MUY PRONTO 🛒 MERCH 🛒 UNITE A LA LISTA DE CORREO 🛒 HECHO EN GUATEMALA 🛒',
@@ -21,7 +22,8 @@
       email: 'Correo', location: 'Ubicación', phone: 'Teléfono', join: 'Unirme',
       checkEmail: 'Revisá tu correo.', preview: 'Solo vista previa: todavía no está conectado. No se guardó nada.',
       sending: 'Enviando…', done: '¡Ya estás adentro! Maltiox.', failed: 'Algo falló. Intentá de nuevo.',
-      discord: 'entrá al discord', lang: 'Idioma', random: 'Sorprendeme', reset: 'Restablecer original', shake: 'agítalo', rearrange: 'reordénalo tú mismo'
+      discord: 'entrá al discord', lang: 'Idioma', random: 'Sorprendeme', reset: 'Restablecer original',
+      phoneInvalid: 'Revisá el número y el código del país.', searchCountry: 'Buscá tu país o código…', shake: 'agítalo', rearrange: 'reordénalo tú mismo'
     }},
     // Kaqchikel: solo palabras documentadas (ver docs/FUENTES.md); el resto queda en español hasta revisión.
     { code: 'cak', name: 'Kaqchikel', main: true, fallback: 'es', t: {
@@ -35,7 +37,8 @@
       email: 'البريد الإلكتروني', location: 'الموقع', phone: 'رقم الهاتف', join: 'اشترك',
       checkEmail: 'تحقق من بريدك الإلكتروني.', preview: 'معاينة فقط: لم يتم حفظ أي شيء.',
       sending: 'جارٍ الإرسال…', done: 'أنت معنا. شكرًا!', failed: 'حدث خطأ. حاول مرة أخرى.',
-      discord: 'انضم إلى ديسكورد', lang: 'اللغة', random: 'فاجئني', reset: 'استعادة الأصل', shake: 'هزّه'
+      discord: 'انضم إلى ديسكورد', lang: 'اللغة', random: 'فاجئني', reset: 'استعادة الأصل',
+      phoneInvalid: 'تحقق من رقم الهاتف ورمز الدولة.', searchCountry: 'ابحث عن بلدك أو الرمز…', shake: 'هزّه'
     }},
 
     /* ---------- los raros ---------- */

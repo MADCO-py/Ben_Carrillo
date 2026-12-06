@@ -1,0 +1,35 @@
+# Para probar todo en tu compu: docker compose up --build
+# (en Railway NO se usa este archivo: allá la base de datos es un servicio aparte)
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ben
+      POSTGRES_PASSWORD: ben
+      POSTGRES_DB: bencarrillo
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ben"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://ben:ben@db:5432/bencarrillo
+      SESSION_SECRET: ${SESSION_SECRET:-cambiar-este-secreto}
+      SITE_URL: ${SITE_URL:-https://bencarrillo.com}
+      NODE_ENV: development
+      PORT: 3000
+    ports:
+      - "3000:3000"
+
+volumes:
+  db_data:

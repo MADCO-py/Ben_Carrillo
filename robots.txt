@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Allow: /api/content/
+Allow: /api/files/
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: https://bencarrillo.com/sitemap.xml
