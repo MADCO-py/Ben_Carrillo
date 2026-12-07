@@ -21,8 +21,11 @@ router.post('/', subscribeLimiter, async (req, res) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(limpio) || limpio.length > 200) {
     return res.status(400).json({ error: 'Correo inválido.' });
   }
+  // los tres campos son obligatorios
+  const lugar = recortar(location, 120);
+  if (!lugar || lugar.length < 2) return res.status(400).json({ error: 'Falta la ubicación.' });
   const tel = recortar(phone, 24);
-  if (tel && !/^\+[1-9]\d{6,14}$/.test(tel)) return res.status(400).json({ error: 'Teléfono inválido.' });
+  if (!tel || !/^\+[1-9]\d{6,14}$/.test(tel)) return res.status(400).json({ error: 'Teléfono inválido.' });
 
   try {
     await pool.query(
@@ -32,7 +35,7 @@ router.post('/', subscribeLimiter, async (req, res) => {
          ubicacion = COALESCE(EXCLUDED.ubicacion, suscriptores.ubicacion),
          telefono  = COALESCE(EXCLUDED.telefono, suscriptores.telefono),
          pais_tel  = COALESCE(EXCLUDED.pais_tel, suscriptores.pais_tel)`,
-      [limpio, recortar(location, 120), tel, recortar(phoneCountry, 2), recortar(lang, 12), recortar(origin, 40), (req.geo && req.geo.country) || null]
+      [limpio, lugar, tel, recortar(phoneCountry, 2), recortar(lang, 12), recortar(origin, 40), (req.geo && req.geo.country) || null]
     );
     // también queda como evento, para la gráfica de suscripciones por día del dashboard
     if (typeof visitanteId === 'string' && visitanteId.length <= 64) {

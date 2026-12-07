@@ -94,11 +94,11 @@
     }
   });
 
-  // lo que usa el formulario al enviar: { ok, e164, country } (vacío = ok, el teléfono es opcional)
+  // lo que usa el formulario al enviar: { ok, e164, country } (el teléfono es obligatorio: vacío = no ok)
   window.bcPhone = {
     read() {
       const v = input.value.trim();
-      if (!v) return { ok: true, e164: '', country: '' };
+      if (!v) { input.setAttribute('aria-invalid', 'true'); return { ok: false, empty: true }; }
       try {
         const n = phone.parsePhoneNumber(v, actual);
         if (n && n.isValid()) return { ok: true, e164: n.number, country: n.country || actual };

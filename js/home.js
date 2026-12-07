@@ -178,7 +178,11 @@
     const ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim());
     email.setAttribute('aria-invalid', ok ? 'false' : 'true');
     if (!ok) { msg.textContent = t('checkEmail'); email.focus(); return; }
-    const tel = window.bcPhone ? window.bcPhone.read() : { ok: true, e164: '', country: '' };
+    // todos los campos son obligatorios: correo, ubicación y teléfono
+    const lugar = form.location.value.trim();
+    form.location.setAttribute('aria-invalid', lugar.length >= 2 ? 'false' : 'true');
+    if (lugar.length < 2) { msg.textContent = t('checkLocation'); form.location.focus(); return; }
+    const tel = window.bcPhone ? window.bcPhone.read() : { ok: !!form.phone.value.trim(), e164: form.phone.value.trim(), country: '' };
     if (!tel.ok) { msg.textContent = t('phoneInvalid'); form.phone.focus(); return; }
 
     msg.textContent = t('sending');

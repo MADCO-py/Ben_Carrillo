@@ -91,10 +91,10 @@
   <link rel="apple-touch-icon" href="assets/images/marca/icono-180.png?v=2">
   <link rel="stylesheet" href="css/home.css?v=31">
   <script src="js/analytics.js?v=2" defer></script>
-  <script src="js/i18n.js?v=6" defer></script>
+  <script src="js/i18n.js?v=7" defer></script>
   <script src="js/vendor/libphonenumber-min.js" defer></script>
-  <script src="js/phone-picker.js?v=1" defer></script>
-  <script src="js/home.js?v=31" defer></script>
+  <script src="js/phone-picker.js?v=2" defer></script>
+  <script src="js/home.js?v=32" defer></script>
 </head>
 <body data-section="home">
 
@@ -189,12 +189,12 @@
       <form class="form" id="mail-form" novalidate>
         <p class="form__intro" data-t="intro">New music, shows and drops. Straight to you.</p>
         <label><span data-t="email">Email</span> <input type="email" name="email" autocomplete="email" required placeholder="you@email.com"></label>
-        <label><span data-t="location">Location</span> <input type="text" name="location" autocomplete="address-level2" placeholder="City, Country"></label>
+        <label><span data-t="location">Location</span> <input type="text" name="location" autocomplete="address-level2" required placeholder="City, Country"></label>
         <div class="phone" data-phone>
           <label for="mail-phone" data-t="phone">Phone number</label>
           <div class="phone__row">
             <button type="button" class="phone__country" aria-haspopup="listbox" aria-expanded="false"><img src="https://flagcdn.com/w40/gt.png" alt="" width="20" height="15"><span class="phone__dial">+502</span><span aria-hidden="true">▾</span></button>
-            <input id="mail-phone" type="tel" name="phone" autocomplete="tel-national" inputmode="tel" placeholder="1234 5678">
+            <input id="mail-phone" type="tel" name="phone" autocomplete="tel-national" inputmode="tel" required placeholder="1234 5678">
           </div>
           <div class="phone__list" hidden>
             <input type="search" aria-label="Search country" autocomplete="off">
@@ -204,7 +204,7 @@
         <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <button type="submit" data-t="join">Join</button>
         <p class="form__msg" role="status"></p>
-        <p class="form__consent"><span data-t="consent">By joining you agree to receive emails (and texts if you add your phone) from Ben Carrillo. Unsubscribe anytime.</span> <a href="privacidad/" data-t="privacy">Privacy</a></p>
+        <p class="form__consent"><span data-t="consent">By joining you agree to receive emails and texts from Ben Carrillo. Unsubscribe anytime.</span> <a href="privacidad/" data-t="privacy">Privacy</a></p>
       </form>
     </div>
   </section>
