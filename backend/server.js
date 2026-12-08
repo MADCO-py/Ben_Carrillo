@@ -20,12 +20,13 @@ const PORT = process.env.PORT || 3000;
 const SITE_DIR = path.join(__dirname, '..');                       // el sitio vive en la raíz del repo (también sirve en GitHub Pages)
 const ADMIN_PANEL_DIR = path.join(__dirname, '..', 'admin-panel', 'dist');
 
-// Dominio oficial. Todo lo que llegue por www. se manda al dominio sin www,
-// para que Google vea UNA sola versión del sitio.
-const SITE_URL = (process.env.SITE_URL || 'https://bencarrillo.com').replace(/\/+$/, '');
+// Dominio oficial (con www: GoDaddy no deja apuntar el dominio "pelado" a Railway,
+// así que bencarrillo.com se reenvía desde GoDaddy a www.bencarrillo.com).
+// Google ve UNA sola versión del sitio.
+const SITE_URL = (process.env.SITE_URL || 'https://www.bencarrillo.com').replace(/\/+$/, '');
 const HOST_OFICIAL = new URL(SITE_URL).hostname;
 
-// Dominio aparte para la tienda (opcional), ej. https://shopbencarrillo.com
+// Dominio aparte para la tienda (opcional), ej. https://www.shopbencarrillo.com
 // Si está puesto: ese dominio muestra la tienda en la raíz y bencarrillo.com/shop/ manda allá.
 // Es el MISMO servidor y la MISMA base de datos: el panel de bencarrillo.com/admin controla las dos.
 const SHOP_URL = (process.env.SHOP_URL || '').trim().replace(/\/+$/, '');
@@ -37,9 +38,11 @@ app.set('trust proxy', 1); // Railway está detrás de un proxy
 app.disable('x-powered-by');
 
 app.use((req, res, next) => {
+  // la versión con/sin www que NO es la oficial manda a la oficial (hoy la oficial es con www)
   const host = hostDe(req);
-  if (host === 'www.' + HOST_OFICIAL) return res.redirect(301, SITE_URL + req.originalUrl);
-  if (HOST_TIENDA && host === 'www.' + HOST_TIENDA) return res.redirect(301, SHOP_URL + req.originalUrl);
+  const pareja = (h) => (h.startsWith('www.') ? h.slice(4) : 'www.' + h);
+  if (host === pareja(HOST_OFICIAL)) return res.redirect(301, SITE_URL + req.originalUrl);
+  if (HOST_TIENDA && host === pareja(HOST_TIENDA)) return res.redirect(301, SHOP_URL + req.originalUrl);
   next();
 });
 
@@ -73,7 +76,7 @@ const leer = (rel) => fs.readFileSync(path.join(SITE_DIR, rel), 'utf8');
 function paginaTienda(res) {
   // la misma shop/index.html, ajustada para vivir en la raíz de su propio dominio
   const html = leer('shop/index.html')
-    .split('https://bencarrillo.com/shop/').join(SHOP_URL + '/')
+    .split('https://www.bencarrillo.com/shop/').join(SHOP_URL + '/')
     .replace('class="xbtn" href="../"', `class="xbtn" href="${SITE_URL}/"`)
     .split('"../').join('"/');
   res.set('Cache-Control', 'no-cache').type('html').send(html);

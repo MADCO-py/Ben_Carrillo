@@ -5,4 +5,4 @@ Allow: /api/files/
 Disallow: /admin
 Disallow: /api/
 
-Sitemap: https://bencarrillo.com/sitemap.xml
+Sitemap: https://www.bencarrillo.com/sitemap.xml

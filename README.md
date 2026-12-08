@@ -41,21 +41,24 @@ Sitio: http://localhost:3000 · Panel: http://localhost:3000/admin
    - `DATABASE_URL` → `${{Postgres.DATABASE_URL}}` (referencia a la base de Railway)
    - `SESSION_SECRET` → un texto largo al azar
    - (opcional) `ADMIN_USER` / `ADMIN_DEFAULT_PASSWORD` → si no se ponen, el primer usuario es `madcarranzaosorio@gmail.com` con la contraseña temporal `12345`
-   - `SITE_URL` → `https://bencarrillo.com`
-   - (opcional) `SHOP_URL` → el dominio de la tienda, ej. `https://shopbencarrillo.com`. Si está puesto, ese dominio muestra la tienda directo y el botón MERCH (y `bencarrillo.com/shop/`) manda allá. Es el mismo servicio y la misma base de datos: el panel de `bencarrillo.com/admin` controla las dos.
+   - `SITE_URL` → `https://www.bencarrillo.com`
+   - (opcional) `SHOP_URL` → el dominio de la tienda, ej. `https://www.shopbencarrillo.com`. Si está puesto, ese dominio muestra la tienda directo y el botón MERCH (y `www.bencarrillo.com/shop/`) manda allá. Es el mismo servicio y la misma base de datos: el panel de `bencarrillo.com/admin` controla las dos.
 4. Deploy. Entrá a `/admin` (o a **Acceder** en la Mikipedia) y **cambiá la contraseña temporal en Configuración apenas entres**: este repo es público y cualquiera puede leer la contraseña temporal.
-5. **Dominio**: en el servicio web → Settings → Networking → **Custom Domain** → `bencarrillo.com` (y `www.bencarrillo.com`, que redirige solo a la versión sin www). Railway te da los registros DNS para poner donde compraste el dominio.
-   Si usan dominio de tienda: en el **mismo servicio** agregar también `shopbencarrillo.com` y `www.shopbencarrillo.com` (o el que sea) y poner sus registros DNS en donde se compró ese dominio.
+5. **Dominios (solo GoDaddy + Railway)**: GoDaddy no deja apuntar el dominio sin www a Railway, así que la versión oficial es **con www**.
+   - Railway → servicio web → Settings → Networking → Custom Domain → `www.bencarrillo.com` y `www.shopbencarrillo.com`.
+   - GoDaddy → DNS de cada dominio → registro **CNAME** `www` → el valor que da Railway (y el **TXT** de verificación si lo pide).
+   - GoDaddy → **Reenvío (Forwarding)** del dominio → `https://www.bencarrillo.com` (y `https://www.shopbencarrillo.com` para el de la tienda), tipo permanente (301).
+   - Cuando los dos carguen, recién ahí poner `SHOP_URL`.
 6. Cuando el dominio ya apunte a Railway, desactivá GitHub Pages (o dejalo: sin servidor el sitio funciona, pero sin analíticas, sin mailing list y con la tienda de `shop/products.json`).
 
 ### Google (para salir primero al buscar "Ben Carrillo")
-Ya está hecho en el código: título y descripción, `canonical` a https://bencarrillo.com/, imagen para redes
+Ya está hecho en el código: título y descripción, `canonical` a https://www.bencarrillo.com/, imagen para redes
 (`assets/images/og/og-ben-carrillo.jpg`), datos estructurados (Person/MusicGroup con todos sus perfiles: Spotify,
 Apple Music, YouTube, TIDAL, Deezer, Amazon, Instagram, TikTok, Bandsintown), `robots.txt` y `sitemap.xml`.
 La Mikipedia tiene `noindex` para que Google no la tome como información real.
 
 Lo que solo pueden hacer ustedes (y es lo que más pesa):
-1. **Google Search Console** (search.google.com/search-console) → agregar `bencarrillo.com` → verificar el dominio con el registro DNS → enviar `https://bencarrillo.com/sitemap.xml`. Si la tienda tiene su dominio, agregarlo también como otra propiedad y enviar `https://shopbencarrillo.com/sitemap.xml`.
+1. **Google Search Console** (search.google.com/search-console) → agregar `bencarrillo.com` → verificar el dominio con el registro DNS → enviar `https://www.bencarrillo.com/sitemap.xml`. Si la tienda tiene su dominio, agregarlo también como otra propiedad y enviar `https://www.shopbencarrillo.com/sitemap.xml`.
 2. Poner **bencarrillo.com** en la bio de Instagram, TikTok, YouTube, Spotify for Artists y en el link de featured.fm. Los enlaces desde sus perfiles oficiales son la señal más fuerte para Google.
 3. Paciencia: Google tarda de días a algunas semanas en mostrar el sitio arriba.
 
