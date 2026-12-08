@@ -25,7 +25,9 @@ services:
     environment:
       DATABASE_URL: postgres://ben:ben@db:5432/bencarrillo
       SESSION_SECRET: ${SESSION_SECRET:-cambiar-este-secreto}
-      SITE_URL: ${SITE_URL:-https://bencarrillo.com}
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+      # la tienda en su "dominio" local: http://tienda.localhost:3000
+      SHOP_URL: ${SHOP_URL:-http://tienda.localhost:3000}
       NODE_ENV: development
       PORT: 3000
     ports:

@@ -9,6 +9,8 @@
   const app = $('#app'), stage = $('#stage'), slideEl = $('#slide'), thumbsEl = $('#thumbs'), sorterEl = $('#sorter'), statusEl = $('#status-slide');
   const zoomEl = $('#zoom'), zoomVal = $('#zoom-val');
   const BAG_KEY = 'bc-bag';
+  // la página principal: "../" normalmente; si la tienda vive en su propio dominio, el servidor pone la URL completa en la X
+  const HOME = ($('.xbtn') && $('.xbtn').getAttribute('href')) || '../';
 
   let settings = {}, products = [], slides = [], current = 0, lastOrder = null, zoom = 100, textSel = true;
   const notesEl = $('#notes'), userNotes = {};
@@ -50,7 +52,7 @@
     const sizes = Object.keys(p.sizes).map(s =>
       `<button type="button" class="size${st.size === s ? ' on' : ''}" data-size="${esc(s)}" ${stock(p, s) <= 0 ? 'disabled aria-label="' + esc(s) + ' sold out"' : ''}>${esc(s)}</button>`).join('');
     const buy = out
-      ? `<li>SOLD OUT</li><li><a class="notify-link" href="../#mailing-list">Receive ${esc(p.code)} updates</a></li>`
+      ? `<li>SOLD OUT</li><li><a class="notify-link" href="${esc(HOME)}#mailing-list">Receive ${esc(p.code)} updates</a></li>`
       : `<li>Size<div class="sizes" role="group" aria-label="Size">${sizes}</div></li>
          <li><button type="button" class="add" data-add ${st.size ? '' : 'disabled'}>${st.size ? 'ADD TO BAG' : 'SELECT SIZE'}</button></li>`;
     return `<div class="slide__inner">
