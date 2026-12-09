@@ -10,6 +10,7 @@ export default function MailingList() {
   const confirm = useConfirm();
   const [filas, setFilas] = useState(null);
   const [buscar, setBuscar] = useState('');
+  const [pais, setPais] = useState(''); // '' = todos, 'GT', 'US'... , '-' = sin país
   const [error, setError] = useState('');
   const [importando, setImportando] = useState(false);
   const [aviso, setAviso] = useState('');
@@ -17,12 +18,23 @@ export default function MailingList() {
   const cargar = () => api('/subscribers/admin/list').then(setFilas).catch((e) => setError(e.message));
   useEffect(() => { cargar(); }, []);
 
+  // país de cada persona: el de su ubicación / IP; si no hay, el de su teléfono
+  const paisDe = (f) => f.geo_country || f.pais_tel || '-';
+
+  // opciones del filtro: los países que hay en la lista, de más a menos personas
+  const paises = useMemo(() => {
+    const cuenta = new Map();
+    (filas || []).forEach((f) => cuenta.set(paisDe(f), (cuenta.get(paisDe(f)) || 0) + 1));
+    return [...cuenta.entries()].sort((a, b) => (a[0] === '-') - (b[0] === '-') || b[1] - a[1]);
+  }, [filas]);
+
+  const delPais = useMemo(() => (filas ? (pais ? filas.filter((f) => paisDe(f) === pais) : filas) : []), [filas, pais]);
+
   const visibles = useMemo(() => {
     const q = buscar.trim().toLowerCase();
-    if (!filas) return [];
-    if (!q) return filas;
-    return filas.filter((f) => [f.email, f.telefono, f.ubicacion, f.origen, countryName(f.pais_tel), countryName(f.geo_country)].join(' ').toLowerCase().includes(q));
-  }, [filas, buscar]);
+    if (!q) return delPais;
+    return delPais.filter((f) => [f.email, f.telefono, f.ubicacion, f.origen, countryName(f.pais_tel), countryName(f.geo_country)].join(' ').toLowerCase().includes(q));
+  }, [delPais, buscar]);
 
   async function borrar(f) {
     const ok = await confirm({ title: '¿Quitar de la lista?', message: `${f.email} ya no va a estar en la mailing list. No se puede deshacer.`, confirmLabel: 'Sí, quitar' });
@@ -56,7 +68,8 @@ export default function MailingList() {
     }
   }
 
-  const conTel = filas ? filas.filter((f) => f.telefono).length : 0;
+  const conTel = delPais.filter((f) => f.telefono).length;
+  const nombrePais = (cc) => (cc === '-' ? 'Sin país' : countryName(cc));
 
   return (
     <div>
@@ -67,19 +80,23 @@ export default function MailingList() {
             {importando ? 'Importando…' : '↑ Importar CSV'}
             <input type="file" accept=".csv,text/csv" onChange={importar} disabled={importando} hidden />
           </label>
-          <a className="ap-btn-small" href="/api/admin/export/suscriptores.xlsx">↓ Descargar Excel (.xlsx)</a>
+          <a className="ap-btn-small" href={'/api/admin/export/suscriptores.xlsx' + (pais ? '?pais=' + encodeURIComponent(pais) : '')}>↓ Descargar Excel{pais ? ' (' + nombrePais(pais) + ')' : ''} (.xlsx)</a>
         </div>
       </div>
 
       <div className="ap-cards-row">
-        <div className="ap-card"><div className="ap-card-label">Personas en la lista</div><div className="ap-card-value">{filas ? filas.length : '—'}</div></div>
+        <div className="ap-card"><div className="ap-card-label">Personas en la lista{pais ? ' · ' + nombrePais(pais) : ''}</div><div className="ap-card-value">{filas ? delPais.length : '—'}</div></div>
         <div className="ap-card"><div className="ap-card-label">Dejaron su teléfono</div><div className="ap-card-value">{filas ? conTel : '—'}</div></div>
-        <div className="ap-card"><div className="ap-card-label">Esta semana</div><div className="ap-card-value">{filas ? filas.filter((f) => Date.now() - new Date(f.creado_en) < 7 * 864e5).length : '—'}</div></div>
+        <div className="ap-card"><div className="ap-card-label">Esta semana</div><div className="ap-card-value">{filas ? delPais.filter((f) => Date.now() - new Date(f.creado_en) < 7 * 864e5).length : '—'}</div></div>
       </div>
 
       <div className="ap-panel">
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 14 }}>
-          <input className="ap-input" type="search" placeholder="Buscar correo, teléfono, país…" value={buscar} onChange={(e) => setBuscar(e.target.value)} style={{ flex: '1 1 260px' }} />
+          <select className="ap-input" aria-label="Filtrar por país" value={pais} onChange={(e) => setPais(e.target.value)} style={{ flex: '0 1 240px', width: 'auto' }}>
+            <option value="">Todos los países ({filas ? filas.length : 0})</option>
+            {paises.map(([cc, n]) => <option key={cc} value={cc}>{nombrePais(cc)} ({n})</option>)}
+          </select>
+          <input className="ap-input" type="search" placeholder="Buscar correo, teléfono, ciudad…" value={buscar} onChange={(e) => setBuscar(e.target.value)} style={{ flex: '1 1 260px' }} />
           <span className="ap-mono" style={{ fontSize: '0.72rem', opacity: 0.7 }}>{visibles.length} resultado{visibles.length === 1 ? '' : 's'}</span>
         </div>
         {error && <p className="ap-error">{error}</p>}

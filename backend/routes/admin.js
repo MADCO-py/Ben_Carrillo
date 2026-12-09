@@ -228,8 +228,13 @@ router.get('/origenes', async (req, res) => {
 
 // -------- exportar a Excel --------
 router.get('/export/suscriptores.xlsx', async (req, res) => {
+  // ?pais=GT → solo ese país (el de ubicación/IP o, si no hay, el del teléfono); ?pais=- → sin país
+  const pais = String(req.query.pais || '');
+  const filtro = pais === '-' ? `WHERE COALESCE(geo_country, pais_tel) IS NULL`
+    : /^[A-Z]{2}$/.test(pais) ? `WHERE COALESCE(geo_country, pais_tel) = $1` : '';
   const { rows } = await pool.query(
-    `SELECT email, telefono, pais_tel, ubicacion, geo_country, idioma, origen, creado_en FROM suscriptores ORDER BY creado_en DESC`);
+    `SELECT email, telefono, pais_tel, ubicacion, geo_country, idioma, origen, creado_en FROM suscriptores ${filtro} ORDER BY creado_en DESC`,
+    filtro.includes('$1') ? [pais] : []);
   const buffer = await generarWorkbook([{
     nombre: 'Mailing list',
     columnas: [
@@ -245,7 +250,8 @@ router.get('/export/suscriptores.xlsx', async (req, res) => {
     filas: rows,
   }]);
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  res.setHeader('Content-Disposition', 'attachment; filename="mailing-list-ben-carrillo.xlsx"');
+  const sufijo = /^[A-Z]{2}$/.test(pais) ? '-' + pais : pais === '-' ? '-sin-pais' : '';
+  res.setHeader('Content-Disposition', `attachment; filename="mailing-list-ben-carrillo${sufijo}.xlsx"`);
   res.send(buffer);
 });
 
