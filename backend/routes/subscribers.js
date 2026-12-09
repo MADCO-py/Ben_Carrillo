@@ -2,7 +2,11 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const pool = require('../db/pool');
+const multer = require('multer');
 const requireAuth = require('../middleware/requireAuth');
+const { contactosDesdeCSV } = require('../lib/importar');
+
+const subirCSV = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } });
 
 const router = express.Router();
 
@@ -64,6 +68,49 @@ router.get('/admin/list', requireAuth, async (req, res) => {
 router.delete('/admin/:id', requireAuth, async (req, res) => {
   await pool.query('DELETE FROM suscriptores WHERE id = $1', [Number(req.params.id) || 0]);
   res.json({ ok: true });
+});
+
+// panel: importar una lista de otra plataforma (CSV).
+// Si el correo ya existe, no se pisa nada: solo se completan los datos que falten.
+router.post('/admin/import', requireAuth, subirCSV.single('archivo'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Subí un archivo .csv.' });
+  const r = contactosDesdeCSV(req.file.buffer.toString('utf8'));
+  if (r.error) return res.status(400).json({ error: r.error });
+
+  const cliente = await pool.connect();
+  let nuevos = 0;
+  try {
+    await cliente.query('BEGIN');
+    for (const c of r.contactos) {
+      const { rows } = await cliente.query(
+        `INSERT INTO suscriptores (email, ubicacion, telefono, pais_tel, origen, geo_country, creado_en)
+         VALUES ($1,$2,$3,$4,$5,$6,COALESCE($7, now()))
+         ON CONFLICT (email) DO UPDATE SET
+           ubicacion   = COALESCE(suscriptores.ubicacion, EXCLUDED.ubicacion),
+           pais_tel    = CASE WHEN suscriptores.telefono IS NULL THEN EXCLUDED.pais_tel ELSE suscriptores.pais_tel END,
+           telefono    = COALESCE(suscriptores.telefono, EXCLUDED.telefono),
+           geo_country = COALESCE(suscriptores.geo_country, EXCLUDED.geo_country),
+           creado_en   = LEAST(suscriptores.creado_en, EXCLUDED.creado_en)
+         RETURNING (xmax = 0) AS nuevo`,
+        [c.email, c.ubicacion, c.telefono, c.pais_tel, c.origen, c.geo_country, c.creado_en]
+      );
+      if (rows[0] && rows[0].nuevo) nuevos++;
+    }
+    await cliente.query('COMMIT');
+  } catch (err) {
+    await cliente.query('ROLLBACK').catch(() => {});
+    console.error('[subscribers] importar:', err);
+    return res.status(500).json({ error: 'No se pudo importar. No se guardó nada.' });
+  } finally {
+    cliente.release();
+  }
+  res.json({ ...r.resumen, nuevos, yaEstaban: r.contactos.length - nuevos });
+});
+
+// errores de multer (archivo muy grande)
+router.use((err, req, res, next) => {
+  if (err && err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'El archivo es muy grande (máx. 10 MB).' });
+  next(err);
 });
 
 module.exports = router;
